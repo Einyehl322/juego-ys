@@ -39,7 +39,7 @@ export function setupMenu(onPlay: () => void): { open(): void } {
     refresh()
   })
 
-  element('install-hint').hidden = !isIosBrowserTab()
+  setupInstall()
   setupUpdates(element('update'))
   refresh()
 
@@ -48,6 +48,23 @@ export function setupMenu(onPlay: () => void): { open(): void } {
       menu.hidden = false
     },
   }
+}
+
+function setupInstall(): void {
+  const guide = element('install-guide') as HTMLDialogElement
+  const install = element('install')
+  install.addEventListener('click', () => guide.showModal())
+  if (isIosBrowserTab()) {
+    // El ícono guarda su propia copia: aquí «Descargado» confundiría.
+    install.hidden = false
+    return
+  }
+
+  // Se activa solo cuando todos los archivos ya están en el teléfono.
+  // Por Wi-Fi (http) no existe: ahí el juego no se puede descargar.
+  void navigator.serviceWorker?.ready.then(() => {
+    element('downloaded').hidden = false
+  })
 }
 
 /** La actualización espera al botón: recargar sola cortaría la partida. */

@@ -38,15 +38,33 @@
         <p class="tagline" data-text="tagline"></p>
         <p id="error" role="alert" hidden></p>
         <button id="play" class="primary" type="button" data-text="play">Jugar</button>
+        <button id="install" type="button" data-text="install" hidden></button>
         <button id="update" type="button" data-text="update" hidden></button>
         <div class="options">
           <button id="language" type="button" data-text="language"></button>
           <button id="sound" type="button"></button>
           <button id="toggle-fps" type="button"></button>
         </div>
-        <p id="install-hint" data-text="installHint" hidden></p>
+        <p id="downloaded" role="status" data-text="downloaded" hidden></p>
       </div>
     </main>
+
+    <dialog id="install-guide" aria-labelledby="install-title">
+      <img src="/apple-touch-icon.png" width="72" height="72" alt="" />
+      <h2 id="install-title" data-text="installTitle"></h2>
+      <ol>
+        <li>
+          <span data-text="installStep1"></span>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3" />
+          </svg>
+        </li>
+        <li data-text="installStep2"></li>
+        <li data-text="installStep3"></li>
+        <li data-text="installStep4"></li>
+      </ol>
+      <form method="dialog"><button class="primary" data-text="close"></button></form>
+    </dialog>
 
     <div class="safe overlay"><div id="fps" hidden></div></div>
 
