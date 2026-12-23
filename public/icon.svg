@@ -1,18 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2b3431"/>
-  <circle cx="256" cy="250" r="172" fill="#7d8783"/>
-  <path d="M0 372h512v140H0z" fill="#1a1f1d"/>
-  <path d="M136 418c0-44 48-70 120-70s120 26 120 70v94H136z" fill="#5b6040"/>
-  <path d="M150 262 142 122l84 58zM362 262l8-140-84 58z" fill="#d99aac"/>
-  <path d="m163 208-5-58 40 29zM349 208l5-58-40 29z" fill="#9c5468"/>
-  <ellipse cx="256" cy="262" rx="116" ry="102" fill="#d99aac"/>
-  <path d="M248 164h16v46h-16zM216 170h14v34h-14zM282 170h14v34h-14z" fill="#a8637a"/>
-  <ellipse cx="208" cy="256" rx="27" ry="23" fill="#c3cf4a"/>
-  <ellipse cx="304" cy="256" rx="27" ry="23" fill="#c3cf4a"/>
-  <path d="M203 234h10v44h-10zM299 234h10v44h-10z" fill="#1d1a1c"/>
-  <ellipse cx="256" cy="310" rx="44" ry="30" fill="#eac8cf"/>
-  <path d="M243 293h26l-13 14z" fill="#9c5468"/>
-  <path d="M236 322q20 12 40 0" fill="none" stroke="#1d1a1c" stroke-width="6" stroke-linecap="round"/>
-  <path d="m326 288 18 32" stroke="#eac8cf" stroke-width="7" stroke-linecap="round"/>
-  <path d="M164 352q92 50 184 0l-8 44q-84 40-168 0z" fill="#c09a3a"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33474a"/>
+      <stop offset="1" stop-color="#93a39c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- Faro y su luz -->
+  <path d="M414 92 0 20v150z" fill="#f3dc94" opacity=".34"/>
+  <path d="M394 124h44l14 236h-72z" fill="#dcd8c8"/>
+  <path d="M390 184h52l4 52h-60zM384 288h64l3 48h-70z" fill="#a5544a"/>
+  <path d="M392 78h48v46h-48z" fill="#f7dc84"/>
+  <path d="M384 78h64l-32-34zM386 120h60v12h-60z" fill="#2a3433"/>
+  <!-- Barco varado -->
+  <path d="M20 296h128l-18 60H44z" fill="#2f3d3f"/>
+  <path d="M52 262h54v34H52zM74 226h16v36H74z" fill="#465658"/>
+  <!-- Mar y neblina -->
+  <path d="M0 344h512v168H0z" fill="#3f5254"/>
+  <path d="M0 336q64-18 128 0t128 0 128 0 128 0v34H0z" fill="#b9c4bd" opacity=".55"/>
+  <!-- Mochila, casaca y pañoleta -->
+  <rect x="138" y="384" width="236" height="150" rx="40" fill="#3c4a4a"/>
+  <path d="M152 512c0-72 40-112 104-112s104 40 104 112z" fill="#6c7349"/>
+  <path d="M178 386q78 46 156 0l8 34q-86 52-172 0z" fill="#dba93c"/>
+  <path d="m238 432 36 0-10 48z" fill="#c4932d"/>
+  <!-- Orejas; una con su muesca -->
+  <path d="M136 262q-14-88 0-134 8-14 22-4l80 62z" fill="#eaa3b7"/>
+  <path d="M376 262q14-88 0-134-8-14-22-4l-18 14-4 22-18-5-42 31z" fill="#eaa3b7"/>
+  <path d="M154 214q-6-38 0-60l46 38zM358 214q6-38 0-56l-40 34z" fill="#bd6c86"/>
+  <!-- Cabeza -->
+  <ellipse cx="256" cy="288" rx="138" ry="116" fill="#eaa3b7"/>
+  <g stroke="#bf718b" stroke-width="15" stroke-linecap="round">
+    <path d="M256 184v38M222 190l4 26M290 190l-4 26M126 300l26 4M130 332l24-4M386 300l-26 4M382 332l-24-4"/>
+  </g>
+  <!-- Ojos grandes -->
+  <ellipse cx="200" cy="284" rx="37" ry="41" fill="#2a1f22"/>
+  <ellipse cx="312" cy="284" rx="37" ry="41" fill="#2a1f22"/>
+  <ellipse cx="200" cy="286" rx="31" ry="35" fill="#cbd852"/>
+  <ellipse cx="312" cy="286" rx="31" ry="35" fill="#cbd852"/>
+  <ellipse cx="202" cy="287" rx="16" ry="27" fill="#2a1f22"/>
+  <ellipse cx="310" cy="287" rx="16" ry="27" fill="#2a1f22"/>
+  <circle cx="211" cy="272" r="9" fill="#fff"/>
+  <circle cx="319" cy="272" r="9" fill="#fff"/>
+  <!-- Hocico, sonrisa y cicatriz -->
+  <ellipse cx="256" cy="346" rx="50" ry="33" fill="#f8dfe4"/>
+  <path d="M242 326h28q4 2 0 7l-10 9q-4 3-8 0l-10-9q-4-5 0-7z" fill="#b65f7b"/>
+  <path d="M256 342v8m0 0q-12 16-27 5m27-5q12 16 27 5" fill="none" stroke="#2a1f22" stroke-width="6" stroke-linecap="round"/>
+  <path d="m340 334 16 20" stroke="#f8dfe4" stroke-width="8" stroke-linecap="round"/>
 </svg>
