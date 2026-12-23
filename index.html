@@ -7,16 +7,52 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0d0f0e" />
-    <link rel="icon" href="data:," />
-    <title>Supervivencia</title>
+    <meta name="theme-color" content="#1a1f1d" />
+    <meta name="description" content="Supervivencia para dos en una ciudad costera con neblina." />
+    <!-- Pantalla completa al abrir desde el inicio del iPhone -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Puerto Ceniza" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Puerto Ceniza</title>
   </head>
   <body>
     <div id="game"></div>
-    <div id="hud"><div id="debug"></div></div>
+
+    <div id="hud" class="safe" hidden>
+      <div id="move-zone">
+        <div id="stick"><div id="knob"></div></div>
+      </div>
+      <p id="move-hint">
+        <span class="touch-only" data-text="moveHintTouch"></span>
+        <span class="mouse-only" data-text="moveHintKeys"></span>
+      </p>
+      <button id="pause" type="button" data-label="pause"><i></i><i></i></button>
+    </div>
+
+    <main id="menu">
+      <div class="menu-content">
+        <h1 data-text="title">Puerto Ceniza</h1>
+        <p class="tagline" data-text="tagline"></p>
+        <p id="error" role="alert" hidden></p>
+        <button id="play" class="primary" type="button" data-text="play">Jugar</button>
+        <button id="update" type="button" data-text="update" hidden></button>
+        <div class="options">
+          <button id="language" type="button" data-text="language"></button>
+          <button id="sound" type="button"></button>
+          <button id="toggle-fps" type="button"></button>
+        </div>
+        <p id="install-hint" data-text="installHint" hidden></p>
+      </div>
+    </main>
+
+    <div class="safe overlay"><div id="fps" hidden></div></div>
+
     <div id="rotate" role="alert">
       <div class="phone"></div>
-      <p>Gira el teléfono</p>
+      <p data-text="rotate">Gira el teléfono</p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

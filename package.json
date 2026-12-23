@@ -1,5 +1,5 @@
 {
-  "name": "mi-proyecto",
+  "name": "juego-ys",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,15 +7,19 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
     "oxlint": "^1.98.0",
     "typescript": "~7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "phaser": "3.90.0"
+    "three": "^0.188.0"
   }
 }
