@@ -20,7 +20,14 @@ export const es = {
   update: 'Hay una versión nueva. Actualizar',
   rotate: 'Gira el teléfono',
   moveHintTouch: 'Mueve el círculo: suave caminas, a fondo trotas',
-  moveHintKeys: 'Usa W A S D o las flechas para moverte',
+  moveHintKeys: 'W A S D: moverse · Mayús: correr · C: agacharse · E: usar · Rueda: zoom',
+  run: 'Correr',
+  crouch: 'Agachar',
+  open: 'Abrir',
+  shut: 'Cerrar',
+  house: 'Casa',
+  shop: 'Tienda',
+  pharmacy: 'Farmacia',
   loadError: 'No se pudo iniciar el juego. Cierra otras apps y vuelve a abrirlo.',
 }
 

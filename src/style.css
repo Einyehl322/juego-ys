@@ -254,6 +254,66 @@ h1 {
   opacity: 0;
 }
 
+/* Botones de acción, al alcance del pulgar derecho */
+#actions button {
+  position: absolute;
+  padding: 0;
+  border-radius: 50%;
+  background: rgb(26 31 29 / 0.55);
+  touch-action: none;
+}
+
+#run {
+  right: 20px;
+  bottom: 22px;
+  width: 84px;
+  height: 84px;
+}
+
+#crouch {
+  right: 118px;
+  bottom: 16px;
+  width: 72px;
+  height: 72px;
+  font-size: 13px !important;
+}
+
+#interact {
+  right: 104px;
+  bottom: 102px;
+  width: 80px;
+  height: 80px;
+  border-color: var(--rosa) !important;
+  background: rgb(224 160 178 / 0.92) !important;
+  color: #2a171d !important;
+  font-weight: 700 !important;
+}
+
+#actions .held,
+#crouch[aria-pressed='true'] {
+  border-color: var(--text);
+  background: rgb(228 230 223 / 0.85);
+  color: #1a1f1d;
+}
+
+#place {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  opacity: 0;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.7);
+  transform: translateX(-50%);
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+#place.shown {
+  opacity: 1;
+}
+
 #pause {
   position: absolute;
   top: 12px;

@@ -1,15 +1,19 @@
 import './style.css'
 import { resumeAmbience, suspendAmbience } from './audio/ambience'
 import { t } from './i18n'
+import { ActionInput } from './input/ActionInput'
 import { MoveInput } from './input/MoveInput'
+import { setupZoom } from './input/setupZoom'
 import { LocalTransport } from './net/LocalTransport'
 import type { NetworkTransport } from './net/NetworkTransport'
 import { GameRenderer } from './render/GameRenderer'
 import { screenToWorldDirection } from './render/view'
 import { settings } from './settings'
-import type { Vec2 } from './sim/state'
+import type { ControlCommand } from './sim/commands'
+import { findInteraction } from './sim/interaction'
 import { createGameState, createPlayer } from './sim/state'
 import { element } from './ui/dom'
+import { createHud } from './ui/hud'
 import { setupMenu } from './ui/menu'
 
 // Safari ignora user-scalable=no; esto evita el zoom con dos dedos.
@@ -31,13 +35,24 @@ function startGame(): void {
     createGameState([createPlayer('local', 'rosa')]),
     'local',
   )
+  const currentTarget = () => {
+    const state = transport.getView().current
+    const player = state.players[transport.localPlayerId]
+    return player && findInteraction(state, player)
+  }
+  const actions = new ActionInput(() => {
+    const target = currentTarget()
+    if (playing && target) transport.send({ type: 'interact', targetId: target.id, action: target.action })
+  })
+  setupZoom(element('hud'), (factor) => renderer.zoomBy(factor), () => input.cancelStick())
+  const hud = createHud()
   const fps = element('fps')
   const hint = element('move-hint')
   const portrait = window.matchMedia('(orientation: portrait) and (pointer: coarse)')
 
   let playing = false
   let lastFrame = performance.now()
-  let sent: Vec2 = { x: 0, z: 0 }
+  let sent: ControlCommand = { type: 'control', direction: { x: 0, z: 0 }, run: false, crouch: false }
   let frames = 0
   let framesSince = lastFrame
 
@@ -49,6 +64,7 @@ function startGame(): void {
     if (!playing) return
     playing = false
     input.reset()
+    actions.reset()
     element('hud').hidden = true
     menu.open()
   }
@@ -57,7 +73,10 @@ function startGame(): void {
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Escape') pause()
   })
-  portrait.addEventListener('change', () => input.reset())
+  portrait.addEventListener('change', () => {
+    input.reset()
+    actions.reset()
+  })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       pause()
@@ -75,13 +94,19 @@ function startGame(): void {
     lastFrame = now
 
     if (playing && !portrait.matches) {
-      const direction = screenToWorldDirection(input.read())
-      if (direction.x !== sent.x || direction.z !== sent.z) {
-        transport.send({ type: 'move', direction })
-        sent = direction
-        hint.classList.add('done')
+      const control: ControlCommand = {
+        type: 'control',
+        direction: screenToWorldDirection(input.read()),
+        ...actions.read(),
+      }
+      if (!sameControl(control, sent)) {
+        transport.send(control)
+        sent = control
+        if (control.direction.x !== 0 || control.direction.z !== 0) hint.classList.add('done')
       }
       transport.update(delta)
+      const player = transport.getView().current.players[transport.localPlayerId]
+      if (player) hud.update(currentTarget(), player.position)
     }
     renderer.render(transport.getView(), transport.localPlayerId, delta, now / 1000)
 
@@ -93,4 +118,10 @@ function startGame(): void {
     }
   }
   requestAnimationFrame(frame)
+}
+
+function sameControl(a: ControlCommand, b: ControlCommand): boolean {
+  return (
+    a.direction.x === b.direction.x && a.direction.z === b.direction.z && a.run === b.run && a.crouch === b.crouch
+  )
 }

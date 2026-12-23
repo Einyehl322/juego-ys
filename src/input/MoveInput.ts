@@ -59,6 +59,11 @@ export class MoveInput {
     this.release()
   }
 
+  /** Suelta el círculo: ese dedo resultó ser parte de un pellizco. */
+  cancelStick(): void {
+    this.release()
+  }
+
   private readonly onDown = (event: PointerEvent): void => {
     if (this.pointerId !== undefined) return
     this.pointerId = event.pointerId

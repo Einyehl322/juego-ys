@@ -1,7 +1,8 @@
 import { PLAYER } from '../data/player'
-import { WORLD } from '../data/world'
 import { angleDelta } from './angles'
-import type { IssuedCommand } from './commands'
+import { clamp, resolveCollisions } from './collision'
+import type { ControlCommand, IssuedCommand } from './commands'
+import { findInteraction } from './interaction'
 import type { GameState, PlayerState } from './state'
 
 export const TICKS_PER_SECOND = 20
@@ -9,25 +10,36 @@ export const TICK_SECONDS = 1 / TICKS_PER_SECOND
 
 /** Avanza el mundo un tick. Es la única función que cambia el estado. */
 export function stepSimulation(state: GameState, commands: readonly IssuedCommand[]): void {
-  for (const issued of commands) applyCommand(state, issued)
-  for (const player of Object.values(state.players)) movePlayer(player)
+  for (const { playerId, command } of commands) {
+    const player = state.players[playerId]
+    if (!player) continue
+    if (command.type === 'control') applyControl(player, command)
+    else interact(state, player, command.targetId, command.action)
+  }
+  for (const player of Object.values(state.players)) movePlayer(state, player)
   state.tick++
 }
 
-function applyCommand(state: GameState, { playerId, command }: IssuedCommand): void {
-  const player = state.players[playerId]
-  if (!player) return
-  const { x, z } = command.direction
+function applyControl(player: PlayerState, { direction, run, crouch }: ControlCommand): void {
+  const { x, z } = direction
   if (!Number.isFinite(x) || !Number.isFinite(z)) return
   // Un largo mayor que 1 permitiría correr de más.
   const scale = 1 / Math.max(1, Math.hypot(x, z))
   player.moveInput = { x: x * scale, z: z * scale }
+  player.running = run === true
+  player.crouching = crouch === true
 }
 
-function movePlayer(player: PlayerState): void {
+function interact(state: GameState, player: PlayerState, targetId: string, action: string): void {
+  const target = findInteraction(state, player)
+  if (target?.id !== targetId || target.action !== action) return
+  state.doors[target.id] = { open: target.action === 'open' }
+}
+
+function movePlayer(state: GameState, player: PlayerState): void {
   const { moveInput, velocity, position } = player
   const amount = Math.hypot(moveInput.x, moveInput.z)
-  const speed = targetSpeed(amount)
+  const speed = targetSpeed(player, amount)
   const targetX = amount > 0 ? (moveInput.x / amount) * speed : 0
   const targetZ = amount > 0 ? (moveInput.z / amount) * speed : 0
 
@@ -35,12 +47,15 @@ function movePlayer(player: PlayerState): void {
   const changeZ = targetZ - velocity.z
   const change = Math.hypot(changeX, changeZ)
   const ratio = change > 0 ? Math.min(1, (PLAYER.acceleration * TICK_SECONDS) / change) : 0
-  velocity.x += changeX * ratio
-  velocity.z += changeZ * ratio
 
-  const limit = WORLD.halfSize - PLAYER.radius
-  position.x = clamp(position.x + velocity.x * TICK_SECONDS, -limit, limit)
-  position.z = clamp(position.z + velocity.z * TICK_SECONDS, -limit, limit)
+  const startX = position.x
+  const startZ = position.z
+  position.x += (velocity.x + changeX * ratio) * TICK_SECONDS
+  position.z += (velocity.z + changeZ * ratio) * TICK_SECONDS
+  resolveCollisions(state, position, PLAYER.radius)
+  // La velocidad real: contra una pared no se camina en el sitio.
+  velocity.x = (position.x - startX) / TICK_SECONDS
+  velocity.z = (position.z - startZ) / TICK_SECONDS
 
   if (amount > 0) {
     const maxTurn = PLAYER.turnSpeed * TICK_SECONDS
@@ -49,12 +64,9 @@ function movePlayer(player: PlayerState): void {
   }
 }
 
-/** Joystick suave: camina. A fondo: trota. */
-function targetSpeed(amount: number): number {
+function targetSpeed(player: PlayerState, amount: number): number {
   if (amount === 0) return 0
+  if (player.crouching) return PLAYER.crouchSpeed
+  if (player.running) return PLAYER.runSpeed
   return amount >= PLAYER.jogThreshold ? PLAYER.jogSpeed : PLAYER.walkSpeed
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
 }

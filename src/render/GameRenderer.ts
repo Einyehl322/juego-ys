@@ -5,19 +5,21 @@ import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
 import type { PlayerId } from '../sim/state'
 import { createRosaModel, type CharacterModel } from './rosaModel'
-import { createTestStreet } from './testStreet'
+import { WorldView } from './WorldView'
 
 /** Más de 2x casi no se nota en el iPhone y cuesta mucho rendimiento. */
 const MAX_PIXEL_RATIO = 2
 const CAMERA_DISTANCE = 30
 const FOG_COLOR = 0x737b78
-/** Radianes de paso por metro recorrido. */
-const STRIDE_PER_METER = 4.2
+const SHADOW_SIZE = 1024
+const SHADOW_REACH = 13
+const SUN_DIRECTION = new THREE.Vector3(5, 18, 10).normalize()
 
 interface PlayerView {
   model: CharacterModel
   stride: number
   effort: number
+  crouch: number
 }
 
 /** Dibuja el estado. Nunca lo modifica. */
@@ -25,11 +27,17 @@ export class GameRenderer {
   private readonly renderer: THREE.WebGLRenderer
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 90)
-  private readonly sun = new THREE.DirectionalLight(0xe6e2d4, 2.6)
+  private readonly sun = new THREE.DirectionalLight(0xe6e2d4, 2.4)
+  private readonly sunRight = new THREE.Vector3()
+  private readonly sunUp = new THREE.Vector3()
   private readonly cameraOffset = new THREE.Vector3()
   private readonly focus = new THREE.Vector3()
+  private readonly goal = new THREE.Vector3()
+  private readonly world = new WorldView()
   private readonly players = new Map<PlayerId, PlayerView>()
   private focusReady = false
+  private aspect = 1
+  private zoom = 1
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -37,17 +45,19 @@ export class GameRenderer {
     container.append(this.renderer.domElement)
 
     this.scene.background = new THREE.Color(FOG_COLOR)
-    this.scene.fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE + 2, CAMERA_DISTANCE + 17)
-    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), createTestStreet())
+    this.scene.fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE + 3, CAMERA_DISTANCE + 19)
+    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), this.world.root)
 
     this.sun.castShadow = true
-    this.sun.shadow.mapSize.set(1024, 1024)
-    this.sun.shadow.normalBias = 0.03
+    this.sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE)
+    this.sun.shadow.normalBias = 0.04
     const area = this.sun.shadow.camera
-    area.left = area.bottom = -11
-    area.right = area.top = 11
+    area.left = area.bottom = -SHADOW_REACH
+    area.right = area.top = SHADOW_REACH
     area.far = 50
     this.scene.add(this.sun, this.sun.target)
+    this.sunRight.set(0, 1, 0).cross(SUN_DIRECTION).normalize()
+    this.sunUp.copy(SUN_DIRECTION).cross(this.sunRight)
 
     const pitch = THREE.MathUtils.degToRad(CAMERA.pitchDegrees)
     const yaw = THREE.MathUtils.degToRad(CAMERA.yawDegrees)
@@ -61,6 +71,12 @@ export class GameRenderer {
     resize()
   }
 
+  /** factor mayor que 1 acerca; menor que 1 aleja. */
+  zoomBy(factor: number): void {
+    this.zoom = THREE.MathUtils.clamp(this.zoom * factor, CAMERA.minZoom, CAMERA.maxZoom)
+    this.updateProjection()
+  }
+
   render(view: StateView, localPlayerId: PlayerId, deltaSeconds: number, time: number): void {
     for (const [id, player] of Object.entries(view.current.players)) {
       const before = view.previous.players[id] ?? player
@@ -71,11 +87,16 @@ export class GameRenderer {
       root.rotation.y = before.facing + angleDelta(before.facing, player.facing) * view.alpha
 
       const speed = Math.hypot(player.velocity.x, player.velocity.z)
-      visual.effort = THREE.MathUtils.damp(visual.effort, speed / PLAYER.jogSpeed, 12, deltaSeconds)
-      visual.stride += speed * STRIDE_PER_METER * deltaSeconds
-      visual.model.animate(visual.stride, visual.effort, time)
+      visual.effort = THREE.MathUtils.damp(visual.effort, speed / PLAYER.runSpeed, 12, deltaSeconds)
+      visual.crouch = THREE.MathUtils.damp(visual.crouch, player.crouching ? 1 : 0, 12, deltaSeconds)
+      // Al correr, los pasos son más largos.
+      visual.stride += speed * (4.8 - 2.2 * visual.effort) * deltaSeconds
+      visual.model.animate({ stride: visual.stride, effort: visual.effort, crouch: visual.crouch, time })
 
-      if (id === localPlayerId) this.follow(root.position, deltaSeconds)
+      if (id === localPlayerId) {
+        this.world.update(view.current, root.position, deltaSeconds)
+        this.follow(root.position, root.rotation.y, deltaSeconds)
+      }
     }
     this.renderer.render(this.scene, this.camera)
   }
@@ -84,34 +105,50 @@ export class GameRenderer {
     let view = this.players.get(id)
     if (!view) {
       // Bruno tendrá su modelo en la fase 4, cuando se pueda elegir.
-      view = { model: createRosaModel(), stride: 0, effort: 0 }
+      view = { model: createRosaModel(), stride: 0, effort: 0, crouch: 0 }
       this.players.set(id, view)
       this.scene.add(view.model.root)
     }
     return view
   }
 
-  private follow(target: THREE.Vector3, deltaSeconds: number): void {
-    const blend = this.focusReady ? 1 - Math.exp(-CAMERA.followRate * deltaSeconds) : 1
+  private follow(target: THREE.Vector3, facing: number, deltaSeconds: number): void {
+    this.goal.set(
+      target.x + Math.sin(facing) * CAMERA.lookAhead,
+      0,
+      target.z + Math.cos(facing) * CAMERA.lookAhead,
+    )
+    this.focus.lerp(this.goal, this.focusReady ? 1 - Math.exp(-CAMERA.followRate * deltaSeconds) : 1)
     this.focusReady = true
-    this.focus.lerp(target, blend)
     this.camera.position.copy(this.focus).add(this.cameraOffset)
     this.camera.position.y += 0.8
     this.camera.lookAt(this.focus.x, 0.8, this.focus.z)
-    this.sun.target.position.copy(this.focus)
-    this.sun.position.set(this.focus.x + 4, 18, this.focus.z + 11)
+
+    // Mueve la sombra por píxeles enteros para que los bordes no tiemblen.
+    const texel = (SHADOW_REACH * 2) / SHADOW_SIZE
+    const right = this.focus.dot(this.sunRight)
+    const up = this.focus.dot(this.sunUp)
+    this.sun.target.position
+      .copy(this.focus)
+      .addScaledVector(this.sunRight, Math.round(right / texel) * texel - right)
+      .addScaledVector(this.sunUp, Math.round(up / texel) * texel - up)
+    this.sun.position.copy(this.sun.target.position).addScaledVector(SUN_DIRECTION, 25)
   }
 
   private resize(width: number, height: number): void {
     if (width === 0 || height === 0) return
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
     this.renderer.setSize(width, height)
-    const halfHeight = CAMERA.viewHeight / 2
-    const halfWidth = (halfHeight * width) / height
-    this.camera.left = -halfWidth
-    this.camera.right = halfWidth
+    this.aspect = width / height
+    this.updateProjection()
+  }
+
+  private updateProjection(): void {
+    const halfHeight = CAMERA.viewHeight / this.zoom / 2
     this.camera.top = halfHeight
     this.camera.bottom = -halfHeight
+    this.camera.left = -halfHeight * this.aspect
+    this.camera.right = halfHeight * this.aspect
     this.camera.updateProjectionMatrix()
   }
 }

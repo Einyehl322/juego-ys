@@ -3,9 +3,22 @@ import * as THREE from 'three'
 /** Lo que el render necesita de un personaje; un modelo final dará lo mismo. */
 export interface CharacterModel {
   root: THREE.Group
-  /** stride: avance del paso en radianes. effort: 0 quieto, 1 trotando. */
-  animate(stride: number, effort: number, time: number): void
+  animate(pose: CharacterPose): void
 }
+
+export interface CharacterPose {
+  /** Avance del paso, en radianes. */
+  stride: number
+  /** 0 quieto, 1 corriendo a fondo. */
+  effort: number
+  /** 0 de pie, 1 agachado. */
+  crouch: number
+  /** Segundos, para la respiración y la cola. */
+  time: number
+}
+
+const THIGH = 0.38
+const SHIN = 0.44
 
 const COLORS = {
   fur: 0xd99aac,
@@ -56,10 +69,12 @@ export function createRosaModel(): CharacterModel {
 
   const legs = [-1, 1].map((side) => {
     const hip = pivot(root, side * 0.1, 0.82, 0)
-    add(hip, new THREE.CylinderGeometry(0.085, 0.07, 0.62, 7), COLORS.pants, [0, -0.3, 0])
-    add(hip, new THREE.CylinderGeometry(0.075, 0.085, 0.2, 7), COLORS.boots, [0, -0.67, 0])
-    add(hip, new THREE.BoxGeometry(0.13, 0.09, 0.26), COLORS.boots, [0, -0.775, 0.05])
-    return hip
+    add(hip, new THREE.CylinderGeometry(0.09, 0.075, THIGH + 0.04, 7), COLORS.pants, [0, -THIGH / 2, 0])
+    const knee = pivot(hip, 0, -THIGH, 0)
+    add(knee, new THREE.CylinderGeometry(0.075, 0.065, 0.26, 7), COLORS.pants, [0, -0.11, 0])
+    add(knee, new THREE.CylinderGeometry(0.075, 0.085, 0.2, 7), COLORS.boots, [0, -0.29, 0])
+    add(knee, new THREE.BoxGeometry(0.13, 0.09, 0.26), COLORS.boots, [0, -0.395, 0.05])
+    return { hip, knee }
   })
 
   const body = pivot(root, 0, 0.82, 0)
@@ -113,17 +128,30 @@ export function createRosaModel(): CharacterModel {
 
   return {
     root,
-    animate(stride, effort, time) {
-      const swing = Math.sin(stride) * (0.25 + 0.4 * effort) * Math.min(1, effort * 4)
-      legs[0]!.rotation.x = swing
-      legs[1]!.rotation.x = -swing
-      arms[0]!.rotation.x = -swing * 0.85
-      arms[1]!.rotation.x = swing * 0.85
-      const breathing = Math.sin(time * 1.8) * 0.006
-      body.position.y = 0.82 + breathing + Math.abs(Math.cos(stride)) * 0.03 * effort
-      body.rotation.x = effort * 0.13
-      head.rotation.x = -effort * 0.1
+    animate({ stride, effort, crouch, time }) {
+      const moving = Math.min(1, effort * 5)
+      const swing = Math.sin(stride) * (0.3 + 0.55 * effort) * moving * (1 - 0.35 * crouch)
+      const thighBend = 0.95 * crouch
+      const kneeBend = 1.5 * crouch
+      legs.forEach(({ hip, knee }, index) => {
+        const side = index === 0 ? 1 : -1
+        hip.rotation.x = swing * side - thighBend
+        // La rodilla se dobla mientras la pierna vuelve hacia delante.
+        const lift = Math.max(0, -Math.cos(stride) * side) * (0.35 + 0.9 * effort) * moving
+        knee.rotation.x = kneeBend + lift
+      })
+      const height = THIGH * Math.cos(thighBend) + SHIN * Math.cos(kneeBend - thighBend)
+      const bounce = Math.abs(Math.cos(stride)) * 0.05 * effort
+      const hipHeight = height + bounce
+      for (const { hip } of legs) hip.position.y = hipHeight
+      body.position.y = hipHeight + Math.sin(time * 1.8) * 0.006
+      body.rotation.x = effort * 0.2 + crouch * 0.5
+      head.rotation.x = -effort * 0.14 - crouch * 0.4
+      arms[0]!.rotation.x = -swing * 0.9 - crouch * 0.6
+      arms[1]!.rotation.x = swing * 0.9 - crouch * 0.6
+      tail.position.y = hipHeight + 0.04
       tail.rotation.y = Math.sin(time * 1.3) * 0.25 + swing * 0.3
+      tail.rotation.x = effort * 0.35
     },
   }
 }
