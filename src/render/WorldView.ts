@@ -4,6 +4,7 @@ import { contains, GAME_MAP, type Building, type Door, type Rect } from '../sim/
 import type { GameState, Vec2 } from '../sim/state'
 import { BoxBatch } from './BoxBatch'
 import { drawProp, inset } from './props'
+import type { SightShade } from './SightShade'
 import { screenToWorldDirection } from './view'
 
 const STYLE: Record<PlaceKind, { walls: number[]; floor: number; roof: number; door: number }> = {
@@ -38,11 +39,16 @@ export class WorldView {
   private readonly buildings: BuildingView[]
   private readonly towardCamera: Vec2 = screenToWorldDirection({ x: 0, z: 1 })
 
-  constructor() {
+  private readonly shade: SightShade
+
+  constructor(shade: SightShade) {
+    this.shade = shade
     this.drawGround()
     GAME_MAP.props.forEach((prop, index) => drawProp(this.batch, prop, index))
     this.buildings = GAME_MAP.buildings.map((building, index) => this.drawBuilding(building, index))
-    this.root.add(this.batch.build())
+    const material = new THREE.MeshLambertMaterial()
+    shade.apply(material)
+    this.root.add(this.batch.build(material))
   }
 
   update(state: Readonly<GameState>, viewer: Vec2, deltaSeconds: number): void {
@@ -120,9 +126,11 @@ export class WorldView {
     const hinge = new THREE.Group()
     hinge.position.set(alongX ? door.from : door.at, 0, alongX ? door.at : door.from)
 
+    const wood = new THREE.MeshLambertMaterial({ color })
+    this.shade.apply(wood)
     const panel = new THREE.Mesh(
       new THREE.BoxGeometry(alongX ? length : 0.08, 2.08, alongX ? 0.08 : length),
-      new THREE.MeshLambertMaterial({ color }),
+      wood,
     )
     panel.position.set(alongX ? length / 2 : 0, 1.04, alongX ? 0 : length / 2)
     panel.castShadow = true

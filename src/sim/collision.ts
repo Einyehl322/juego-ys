@@ -1,4 +1,4 @@
-import { GAME_MAP, type Rect } from './map'
+import { GAME_MAP, isClosed, type Rect } from './map'
 import type { GameState, Vec2 } from './state'
 
 /** Si un círculo toca el rectángulo. */
@@ -15,7 +15,7 @@ export function resolveCollisions(state: GameState, position: Vec2, radius: numb
     let moved = false
     for (const rect of GAME_MAP.colliders) moved = pushOut(rect, position, radius) || moved
     for (const door of GAME_MAP.doors) {
-      if (!state.doors[door.id]?.open) moved = pushOut(door.rect, position, radius) || moved
+      if (isClosed(state, door.id)) moved = pushOut(door.rect, position, radius) || moved
     }
     if (!moved) break
   }

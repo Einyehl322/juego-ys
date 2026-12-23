@@ -1,6 +1,6 @@
 import { MAP, WALL_HEIGHT, WALL_THICKNESS, type BuildingData, type PlaceKind } from '../data/map'
-import type { PropKind } from '../data/props'
-import type { Vec2 } from './state'
+import { PROP_HEIGHT, type PropKind } from '../data/props'
+import type { GameState, Vec2 } from './state'
 
 /** Rectángulo en el suelo, en metros. */
 export interface Rect {
@@ -55,6 +55,8 @@ export interface GameMap {
   doors: Door[]
   /** Todo lo que nunca se mueve y bloquea el paso. */
   colliders: Rect[]
+  /** Lo que puede tapar la vista, con su altura. Las ventanas no tapan. */
+  sightBlockers: { rect: Rect; top: number }[]
 }
 
 const SILL = 0.9
@@ -70,6 +72,10 @@ export function contains(rect: Rect, x: number, z: number, margin = 0): boolean 
   )
 }
 
+export function isClosed(state: Readonly<GameState>, doorId: string): boolean {
+  return !state.doors[doorId]?.open
+}
+
 function buildMap(): GameMap {
   const colliders: Rect[] = []
   const buildings = MAP.buildings.map((data) => buildBuilding(data, colliders))
@@ -78,7 +84,21 @@ function buildMap(): GameMap {
     rect: { minX, minZ, maxX, maxZ },
   }))
   colliders.push(...props.map((prop) => prop.rect))
-  return { bounds: MAP.bounds, buildings, props, colliders, doors: buildings.flatMap((b) => b.doors) }
+  const sightBlockers = [
+    ...buildings.flatMap((b) => b.walls.flatMap((wall) => wall.pieces)).filter((piece) => piece.bottom === 0),
+    ...[...props, ...buildings.flatMap((b) => b.props)]
+      // Un poste es demasiado delgado para esconderse.
+      .filter((prop) => prop.kind !== 'lamp')
+      .map((prop) => ({ rect: prop.rect, top: PROP_HEIGHT[prop.kind] })),
+  ]
+  return {
+    bounds: MAP.bounds,
+    buildings,
+    props,
+    colliders,
+    sightBlockers,
+    doors: buildings.flatMap((b) => b.doors),
+  }
 }
 
 function buildBuilding(data: BuildingData, colliders: Rect[]): Building {

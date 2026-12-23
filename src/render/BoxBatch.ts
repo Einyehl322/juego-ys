@@ -11,10 +11,10 @@ export class BoxBatch {
     return this.boxes.push({ rect, bottom, top, color }) - 1
   }
 
-  build(): THREE.InstancedMesh {
+  build(material: THREE.Material): THREE.InstancedMesh {
     const mesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshLambertMaterial(),
+      material,
       this.boxes.length,
     )
     this.mesh = mesh

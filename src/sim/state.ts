@@ -1,4 +1,5 @@
 import { MAP } from '../data/map'
+import type { GameEvent } from './events'
 import { GAME_MAP } from './map'
 
 /** Todo el estado del juego. Solo datos: debe poder convertirse a JSON. */
@@ -23,6 +24,8 @@ export interface PlayerState {
   moveInput: Vec2
   running: boolean
   crouching: boolean
+  /** Metros recorridos desde el último paso. */
+  stepDistance: number
 }
 
 export interface DoorState {
@@ -31,8 +34,12 @@ export interface DoorState {
 
 export interface GameState {
   tick: number
+  /** Estado del azar; cambia con cada número que se pide. */
+  seed: number
   players: Record<PlayerId, PlayerState>
   doors: Record<string, DoorState>
+  events: GameEvent[]
+  nextEventId: number
 }
 
 export function createPlayer(id: PlayerId, character: CharacterId): PlayerState {
@@ -45,13 +52,17 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     moveInput: { x: 0, z: 0 },
     running: false,
     crouching: false,
+    stepDistance: 0,
   }
 }
 
-export function createGameState(players: PlayerState[]): GameState {
+export function createGameState(players: PlayerState[], seed = 1): GameState {
   return {
     tick: 0,
+    seed,
     players: Object.fromEntries(players.map((player) => [player.id, player])),
     doors: Object.fromEntries(GAME_MAP.doors.map((door) => [door.id, { open: false }])),
+    events: [],
+    nextEventId: 1,
   }
 }

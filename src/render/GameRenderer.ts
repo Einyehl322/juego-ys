@@ -5,6 +5,7 @@ import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
 import type { PlayerId } from '../sim/state'
 import { createRosaModel, type CharacterModel } from './rosaModel'
+import { SightShade } from './SightShade'
 import { WorldView } from './WorldView'
 
 /** Más de 2x casi no se nota en el iPhone y cuesta mucho rendimiento. */
@@ -33,7 +34,8 @@ export class GameRenderer {
   private readonly cameraOffset = new THREE.Vector3()
   private readonly focus = new THREE.Vector3()
   private readonly goal = new THREE.Vector3()
-  private readonly world = new WorldView()
+  private readonly shade = new SightShade()
+  private readonly world = new WorldView(this.shade)
   private readonly players = new Map<PlayerId, PlayerView>()
   private focusReady = false
   private aspect = 1
@@ -94,6 +96,7 @@ export class GameRenderer {
       visual.model.animate({ stride: visual.stride, effort: visual.effort, crouch: visual.crouch, time })
 
       if (id === localPlayerId) {
+        this.shade.update(view.current, root.position, root.rotation.y)
         this.world.update(view.current, root.position, deltaSeconds)
         this.follow(root.position, root.rotation.y, deltaSeconds)
       }

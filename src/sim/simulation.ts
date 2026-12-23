@@ -1,7 +1,10 @@
+import { CHARACTERS } from '../data/characters'
+import { NOISE, STEP_LENGTH } from '../data/noise'
 import { PLAYER } from '../data/player'
 import { angleDelta } from './angles'
 import { clamp, resolveCollisions } from './collision'
 import type { ControlCommand, IssuedCommand } from './commands'
+import { emit, forgetOldEvents } from './events'
 import { findInteraction } from './interaction'
 import type { GameState, PlayerState } from './state'
 
@@ -16,7 +19,11 @@ export function stepSimulation(state: GameState, commands: readonly IssuedComman
     if (command.type === 'control') applyControl(player, command)
     else interact(state, player, command.targetId, command.action)
   }
-  for (const player of Object.values(state.players)) movePlayer(state, player)
+  for (const player of Object.values(state.players)) {
+    movePlayer(state, player)
+    takeSteps(state, player)
+  }
+  forgetOldEvents(state)
   state.tick++
 }
 
@@ -33,7 +40,9 @@ function applyControl(player: PlayerState, { direction, run, crouch }: ControlCo
 function interact(state: GameState, player: PlayerState, targetId: string, action: string): void {
   const target = findInteraction(state, player)
   if (target?.id !== targetId || target.action !== action) return
-  state.doors[target.id] = { open: target.action === 'open' }
+  const open = target.action === 'open'
+  state.doors[target.id] = { open }
+  emit(state, open ? 'doorOpen' : 'doorClose', player.position, NOISE.door, player.id)
 }
 
 function movePlayer(state: GameState, player: PlayerState): void {
@@ -62,6 +71,23 @@ function movePlayer(state: GameState, player: PlayerState): void {
     const turn = angleDelta(player.facing, Math.atan2(moveInput.x, moveInput.z))
     player.facing = angleDelta(0, player.facing + clamp(turn, -maxTurn, maxTurn))
   }
+}
+
+/** Cada paso hace ruido según cómo se camina. */
+function takeSteps(state: GameState, player: PlayerState): void {
+  const speed = Math.hypot(player.velocity.x, player.velocity.z)
+  if (speed < 0.2) return
+  const gait = gaitOf(player, speed)
+  player.stepDistance += speed * TICK_SECONDS
+  if (player.stepDistance < STEP_LENGTH[gait]) return
+  player.stepDistance = 0
+  emit(state, 'step', player.position, NOISE[gait] * CHARACTERS[player.character].stepNoise, player.id)
+}
+
+function gaitOf(player: PlayerState, speed: number): keyof typeof STEP_LENGTH {
+  if (player.crouching) return 'crouch'
+  if (speed > (PLAYER.jogSpeed + PLAYER.runSpeed) / 2) return 'run'
+  return speed > (PLAYER.walkSpeed + PLAYER.jogSpeed) / 2 ? 'jog' : 'walk'
 }
 
 function targetSpeed(player: PlayerState, amount: number): number {
