@@ -65,19 +65,36 @@ function card(label: TextKey, portrait: HTMLElement, onClick: () => void, skin?:
   return button
 }
 
-/** Recorta la pose normal de la hoja, sin modificarla. */
+/** Pinta en el elemento la cara del personaje elegido. */
+export function showPortrait(target: HTMLElement): void {
+  if (settings.character === 'rosa') paintRosa(target)
+  else paintNubi(target, settings.skin)
+}
+
 function nubiPortrait(skin: NubiSkin): HTMLElement {
-  const { x, y, w, h } = poseRect('01-normal')
   const portrait = document.createElement('i')
-  portrait.style.backgroundImage = `url("${sheetUrl(skin)}")`
-  portrait.style.backgroundSize = `${100 / w}% ${100 / h}%`
-  portrait.style.backgroundPosition = `${(x / (1 - w)) * 100}% ${(y / (1 - h)) * 100}%`
+  paintNubi(portrait, skin)
   return portrait
 }
 
 function rosaPortrait(): HTMLElement {
   const portrait = document.createElement('i')
-  portrait.className = 'photo'
-  portrait.style.backgroundImage = `url("${import.meta.env.BASE_URL}icon.svg")`
+  paintRosa(portrait)
   return portrait
+}
+
+/** Recorta la pose normal de la hoja, sin modificarla. */
+function paintNubi(target: HTMLElement, skin: NubiSkin): void {
+  const { x, y, w, h } = poseRect('01-normal')
+  target.className = ''
+  target.style.backgroundImage = `url("${sheetUrl(skin)}")`
+  target.style.backgroundSize = `${100 / w}% ${100 / h}%`
+  target.style.backgroundPosition = `${(x / (1 - w)) * 100}% ${(y / (1 - h)) * 100}%`
+}
+
+function paintRosa(target: HTMLElement): void {
+  target.className = 'photo'
+  target.style.backgroundImage = `url("${import.meta.env.BASE_URL}icon.svg")`
+  target.style.backgroundSize = ''
+  target.style.backgroundPosition = ''
 }

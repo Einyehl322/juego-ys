@@ -6,11 +6,11 @@ export async function exportSave(text: string): Promise<void> {
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] })
+      return
     } catch (error) {
-      // Cerrar la hoja de compartir no es un fallo.
-      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error
+      // Cerrar la hoja de compartir no es un fallo; con cualquier otro, se descarga.
+      if (error instanceof DOMException && error.name === 'AbortError') return
     }
-    return
   }
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)

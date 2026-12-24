@@ -1,5 +1,4 @@
 import { t } from '../i18n'
-import type { TextKey } from '../i18n/es'
 import type { PlayerState } from '../sim/state'
 import { MINUTES_PER_DAY, START_MINUTE } from '../sim/clock'
 import { element } from './dom'
@@ -14,9 +13,10 @@ export function setupDeath(onRetry: () => void): { show(player: PlayerState): vo
   const refresh = () => {
     if (!shown) return
     element('death-cause').textContent = shown.cause ? t(`cause_${shown.cause}`) : ''
-    element('death-time').textContent = fill('survived', duration(shown.minutes))
-    element('death-kills').textContent = fill('kills', String(shown.kills))
-    element('death-record').textContent = shown.isRecord ? t('newRecord') : fill('record', duration(shown.best))
+    element('death-time').textContent = duration(shown.minutes)
+    element('death-kills').textContent = String(shown.kills)
+    element('death-record').textContent = duration(shown.best)
+    element('death-new-record').hidden = !shown.isRecord
   }
   element('retry').addEventListener('click', onRetry)
 
@@ -41,8 +41,6 @@ export function setupDeath(onRetry: () => void): { show(player: PlayerState): vo
     },
   }
 }
-
-const fill = (key: TextKey, value: string): string => t(key).replace('{x}', value)
 
 /** Tiempo del juego: 1 d 5 h 20 min, sin los ceros de delante. */
 function duration(minutes: number): string {

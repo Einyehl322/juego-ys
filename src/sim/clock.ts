@@ -24,3 +24,9 @@ export function darkness(minutes: number): number {
   if (hour < dusk.from) return 0
   return (hour - dusk.from) / (dusk.to - dusk.from)
 }
+
+/** 1 con el sol en el horizonte; 0 a pleno día o de noche cerrada. */
+export function twilight(minutes: number): number {
+  const night = darkness(minutes)
+  return 4 * night * (1 - night)
+}

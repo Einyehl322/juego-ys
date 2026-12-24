@@ -7,16 +7,16 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#1a1f1d" />
+    <meta name="theme-color" content="#14121c" />
     <meta name="description" content="Supervivencia para dos en una ciudad costera con neblina." />
     <!-- Pantalla completa al abrir desde el inicio del iPhone -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Puerto Ceniza" />
+    <meta name="apple-mobile-web-app-title" content="AFTERDUSK" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <title>Puerto Ceniza</title>
+    <title>AFTERDUSK</title>
   </head>
   <body>
     <div id="game"></div>
@@ -124,37 +124,65 @@
     <section id="death" hidden>
       <h2 data-text="dead"></h2>
       <p id="death-cause"></p>
-      <p id="death-time"></p>
-      <p id="death-kills"></p>
-      <p id="death-record"></p>
+      <dl>
+        <div><dt data-text="survivedLabel"></dt><dd id="death-time"></dd></div>
+        <div><dt data-text="killsLabel"></dt><dd id="death-kills"></dd></div>
+        <div><dt data-text="recordLabel"></dt><dd id="death-record"></dd></div>
+      </dl>
+      <p id="death-new-record" data-text="newRecord" hidden></p>
       <button id="retry" class="primary" type="button" data-text="retry"></button>
     </section>
 
     <main id="menu">
       <div class="menu-content">
-        <h1 data-text="title">Puerto Ceniza</h1>
+        <h1 class="wordmark" aria-label="AFTERDUSK">AFTERDUSK</h1>
         <p class="tagline" data-text="tagline"></p>
         <p id="error" role="alert" hidden></p>
-        <button id="play" class="primary" type="button">Jugar</button>
-        <button id="new-game" type="button" hidden></button>
-        <button id="install" type="button" data-text="install" hidden></button>
+        <button id="play" class="primary" type="button"><b>Jugar</b><small></small></button>
+        <nav>
+          <button id="new-game" type="button" hidden></button>
+          <button id="character" type="button">
+            <i id="character-portrait"></i><span data-text="character"></span>
+          </button>
+          <button id="open-settings" type="button">
+            <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+            <span data-text="settings"></span>
+          </button>
+        </nav>
+        <button id="install" type="button" hidden>
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" /></svg>
+          <span data-text="install"></span>
+        </button>
         <button id="update" type="button" data-text="update" hidden></button>
-        <div class="options">
-          <button id="character" type="button" data-text="character"></button>
-          <button id="language" type="button" data-text="language"></button>
-          <button id="sound" type="button"></button>
-          <button id="toggle-tips" type="button"></button>
-          <button id="toggle-fps" type="button"></button>
-          <button id="export" type="button" data-text="exportSave" hidden></button>
-          <button id="import" type="button" data-text="importSave"></button>
-          <input id="import-file" type="file" accept=".json,application/json" hidden />
-        </div>
         <p id="menu-message" role="status"></p>
-        <p id="downloaded" role="status" data-text="downloaded" hidden></p>
       </div>
     </main>
 
-    <dialog id="install-guide" aria-labelledby="install-title">
+    <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title" data-text="settings"></h2>
+        <button class="close" type="button" data-close data-label="closeBag">
+          <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div class="groups">
+        <div class="group">
+          <button id="sound" type="button" role="switch"><span data-text="sound"></span><i></i></button>
+          <button id="toggle-tips" type="button" role="switch"><span data-text="tips"></span><i></i></button>
+          <button id="toggle-fps" type="button" role="switch"><span data-text="showFps"></span><i></i></button>
+        </div>
+        <div class="group">
+          <button id="language" type="button"><span data-text="languageLabel"></span><em data-text="language"></em></button>
+          <button id="export" type="button"><span data-text="exportSave"></span></button>
+          <button id="import" type="button"><span data-text="importSave"></span></button>
+        </div>
+      </div>
+      <input id="import-file" type="file" accept=".json,application/json" hidden />
+      <p id="settings-message" role="status"></p>
+      <p id="downloaded" role="status" data-text="downloaded" hidden></p>
+    </dialog>
+
+    <dialog id="install-guide" class="sheet" aria-labelledby="install-title">
       <img src="/apple-touch-icon.png" width="72" height="72" alt="" />
       <h2 id="install-title" data-text="installTitle"></h2>
       <ol>
@@ -171,7 +199,7 @@
       <form method="dialog"><button class="primary" data-text="close"></button></form>
     </dialog>
 
-    <dialog id="characters" aria-labelledby="characters-title">
+    <dialog id="characters" class="sheet" aria-labelledby="characters-title">
       <header>
         <h2 id="characters-title" data-text="chooseCharacter"></h2>
         <button id="characters-done" class="primary" type="button" data-text="done"></button>

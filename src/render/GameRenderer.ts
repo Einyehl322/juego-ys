@@ -8,7 +8,7 @@ import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
 import { jumpHeight } from '../sim/gestures'
 import type { CharacterId, GameState, PlayerId, PlayerState } from '../sim/state'
-import { darkness } from '../sim/clock'
+import { darkness, twilight } from '../sim/clock'
 import { EventReader } from '../sim/EventReader'
 import { playerSees } from '../sim/vision'
 import { PileView } from './PileView'
@@ -28,6 +28,13 @@ const FOG_COLOR = 0x737b78
 /** Metros a los que se insinúa un zombie que no se ve. */
 const HEARING_HINT = 13
 const MOONLIGHT = new THREE.Color(0x7f97c4)
+const SUNSET = new THREE.Color(0xff9452)
+const DUSK_SKY = new THREE.Color(0x9a86c4)
+const DUSK_HAZE = new THREE.Color(0x4a3550)
+const MENU_DARKNESS = 0.45
+const MENU_ZOOM = 1.5
+/** Cuánto se corre el personaje a la derecha: 0 centro, 1 borde. */
+const MENU_SHIFT = 0.42
 const NIGHT_SKY = new THREE.Color(0x10151c)
 const SHADOW_SIZE = 1024
 const SHADOW_REACH = 13
@@ -69,6 +76,8 @@ export class GameRenderer {
   private focusReady = false
   private aspect = 1
   private zoom = 1
+  private menuTarget = 1
+  private menuView = 1
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -115,7 +124,17 @@ export class GameRenderer {
     this.focusReady = false
   }
 
+  /** En el menú, el personaje queda a la derecha, de cerca y al anochecer. */
+  setMenuView(on: boolean): void {
+    this.menuTarget = on ? 1 : 0
+  }
+
   render(view: StateView, localPlayerId: PlayerId, deltaSeconds: number, time: number): void {
+    if (this.menuView !== this.menuTarget) {
+      const next = THREE.MathUtils.damp(this.menuView, this.menuTarget, 5, deltaSeconds)
+      this.menuView = Math.abs(next - this.menuTarget) < 0.002 ? this.menuTarget : next
+      this.updateProjection()
+    }
     for (const [id, player] of Object.entries(view.current.players)) {
       const before = view.previous.players[id] ?? player
       const visual = this.getPlayerView(player)
@@ -153,7 +172,11 @@ export class GameRenderer {
       if (id === localPlayerId) {
         this.shade.update(view.current, root.position, root.rotation.y, player)
         this.world.update(view.current, root.position, deltaSeconds)
-        this.lightFor(darkness(view.current.clock) * CHARACTERS[player.character].night)
+        const { clock } = view.current
+        this.lightFor(
+          THREE.MathUtils.lerp(darkness(clock) * CHARACTERS[player.character].night, MENU_DARKNESS, this.menuView),
+          Math.max(twilight(clock), this.menuView),
+        )
         this.follow(root.position, root.rotation.y, deltaSeconds)
       }
     }
@@ -184,12 +207,13 @@ export class GameRenderer {
   }
 
   /** De noche la luz baja y se vuelve azul; nunca llega a negro total. */
-  private lightFor(night: number): void {
+  private lightFor(night: number, dusk: number): void {
     this.sun.intensity = THREE.MathUtils.lerp(2.4, 0.5, night)
-    this.sun.color.setHex(0xe6e2d4).lerp(MOONLIGHT, night)
+    this.sun.color.setHex(0xe6e2d4).lerp(MOONLIGHT, night).lerp(SUNSET, dusk * 0.85)
+    this.sun.intensity += dusk * 0.9
     this.ambient.intensity = THREE.MathUtils.lerp(2.5, 0.85, night)
-    this.ambient.color.setHex(0xb9c4c4).lerp(MOONLIGHT, night)
-    this.sky.setHex(FOG_COLOR).lerp(NIGHT_SKY, night)
+    this.ambient.color.setHex(0xb9c4c4).lerp(MOONLIGHT, night).lerp(DUSK_SKY, dusk * 0.6)
+    this.sky.setHex(FOG_COLOR).lerp(NIGHT_SKY, night).lerp(DUSK_HAZE, dusk * 0.6)
     this.fog.color.copy(this.sky)
   }
 
@@ -249,11 +273,14 @@ export class GameRenderer {
   }
 
   private updateProjection(): void {
-    const halfHeight = CAMERA.viewHeight / this.zoom / 2
+    const zoom = THREE.MathUtils.lerp(this.zoom, MENU_ZOOM, this.menuView)
+    const halfHeight = CAMERA.viewHeight / zoom / 2
+    const halfWidth = halfHeight * this.aspect
+    const shift = halfWidth * MENU_SHIFT * this.menuView
     this.camera.top = halfHeight
     this.camera.bottom = -halfHeight
-    this.camera.left = -halfHeight * this.aspect
-    this.camera.right = halfHeight * this.aspect
+    this.camera.left = -halfWidth - shift
+    this.camera.right = halfWidth - shift
     this.camera.updateProjectionMatrix()
   }
 }

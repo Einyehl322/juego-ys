@@ -1,4 +1,6 @@
-# Puerto Ceniza
+# AFTERDUSK
+
+El juego se llama AFTERDUSK; Puerto Ceniza es la ciudad donde ocurre.
 
 Supervivencia zombie cooperativa para 2 en iPhone (PWA). `DISENO.md` es la fuente de verdad: si contradice al código, pregunta antes de seguir.
 

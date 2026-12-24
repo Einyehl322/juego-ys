@@ -154,6 +154,7 @@ function startGame(): void {
   const menu = setupMenu({ onPlay: () => {
     playing = true
     started = true
+    renderer.setMenuView(false)
     element('hud').classList.add('learning')
     clearTimeout(learningTimer)
     learningTimer = window.setTimeout(() => element('hud').classList.remove('learning'), LEARNING_MS)
@@ -191,6 +192,7 @@ function startGame(): void {
     if (!playing) return
     inventory.close()
     playing = false
+    renderer.setMenuView(true)
     save()
     showProgress()
     input.reset()

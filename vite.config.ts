@@ -18,16 +18,16 @@ export default defineConfig(({ command, isPreview }) => ({
       injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       // Incluye las hojas de Nubi, para jugar sin internet con cualquier skin.
-      workbox: { globPatterns: ['**/*.{js,css,html}', 'assets/*.png'] },
+      workbox: { globPatterns: ['**/*.{js,css,html}', 'assets/*.{png,woff2}'] },
       manifest: {
-        name: 'Puerto Ceniza',
-        short_name: 'Puerto Ceniza',
+        name: 'AFTERDUSK',
+        short_name: 'AFTERDUSK',
         description: 'Supervivencia para dos en una ciudad costera con neblina.',
         lang: 'es',
         display: 'standalone',
         orientation: 'landscape',
-        background_color: '#1a1f1d',
-        theme_color: '#1a1f1d',
+        background_color: '#14121c',
+        theme_color: '#14121c',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

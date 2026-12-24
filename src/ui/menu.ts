@@ -3,7 +3,7 @@ import { setSound } from '../audio/engine'
 import { applyLanguage, t, toggleLanguage } from '../i18n'
 import type { TextKey } from '../i18n/es'
 import { settings, updateSettings } from '../settings'
-import { setupCharacters } from './characters'
+import { setupCharacters, showPortrait } from './characters'
 import { element } from './dom'
 
 export interface MenuActions {
@@ -29,9 +29,13 @@ export function setupMenu({ onPlay, onLook, onNewGame, onExport, onImport }: Men
   const sound = element('sound')
   const fps = element('toggle-fps')
 
+  const playLabel = play.querySelector('b')!
+  const playDetail = play.querySelector('small')!
+  const sheet = element('settings') as HTMLDialogElement
   const tips = element('toggle-tips')
   const newGame = element('new-game')
   const message = element('menu-message')
+  const settingsMessage = element('settings-message')
   const file = element('import-file') as HTMLInputElement
   let started = false
   let detail = ''
@@ -40,17 +44,33 @@ export function setupMenu({ onPlay, onLook, onNewGame, onExport, onImport }: Men
 
   const refresh = () => {
     applyLanguage()
-    play.textContent = started ? [t('continueGame'), detail].filter(Boolean).join(' · ') : t('play')
+    playLabel.textContent = t(started ? 'continueGame' : 'play')
+    playDetail.textContent = started ? detail : ''
     newGame.hidden = element('export').hidden = !started
+    showPortrait(element('character-portrait'))
     newGame.textContent = t(confirming === 'new' ? 'newGameSure' : 'newGame')
     newGame.classList.toggle('sure', confirming === 'new')
-    tips.textContent = t(settings.tips ? 'tipsOn' : 'tipsOff')
-    sound.textContent = t(settings.sound ? 'soundOn' : 'soundOff')
-    fps.textContent = t(settings.showFps ? 'fpsOn' : 'fpsOff')
+    tips.ariaChecked = String(settings.tips)
+    sound.ariaChecked = String(settings.sound)
+    fps.ariaChecked = String(settings.showFps)
     element('fps').hidden = !settings.showFps
   }
 
-  const characters = setupCharacters(onLook)
+  const characters = setupCharacters(() => {
+    onLook()
+    refresh()
+  })
+  element('open-settings').addEventListener('click', () => {
+    settingsMessage.textContent = ''
+    confirming = undefined
+    refresh()
+    sheet.showModal()
+  })
+  sheet.querySelector('[data-close]')!.addEventListener('click', () => sheet.close())
+  // Tocar fuera de la hoja también la cierra.
+  sheet.addEventListener('click', (event) => {
+    if (event.target === sheet) sheet.close()
+  })
   element('character').addEventListener('click', () => characters.open())
   const start = () => {
     menu.hidden = true
@@ -94,11 +114,11 @@ export function setupMenu({ onPlay, onLook, onNewGame, onExport, onImport }: Men
   element('import').addEventListener('click', () => {
     if (started && confirming !== 'import') {
       confirming = 'import'
-      message.textContent = t('importSure')
+      settingsMessage.textContent = t('importSure')
       return
     }
     confirming = undefined
-    message.textContent = ''
+    settingsMessage.textContent = ''
     file.click()
   })
   file.addEventListener('change', async () => {
@@ -106,7 +126,7 @@ export function setupMenu({ onPlay, onLook, onNewGame, onExport, onImport }: Men
     if (!chosen) return
     const loaded = onImport(await chosen.text())
     file.value = ''
-    message.textContent = t(loaded ? 'imported' : 'importFailed')
+    settingsMessage.textContent = t(loaded ? 'imported' : 'importFailed')
   })
   fps.addEventListener('click', () => {
     updateSettings({ showFps: !settings.showFps })
@@ -128,7 +148,9 @@ export function setupMenu({ onPlay, onLook, onNewGame, onExport, onImport }: Men
       refresh()
     },
     message(key) {
-      message.textContent = t(key)
+      // Con los ajustes abiertos, el menú queda tapado.
+      const visible = sheet.open ? settingsMessage : message
+      visible.textContent = t(key)
     },
   }
 }

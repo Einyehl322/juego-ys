@@ -1,6 +1,6 @@
-# PUERTO CENIZA — Documento de diseño
+# AFTERDUSK — Documento de diseño
 
-*(Título provisional.)* Juego de supervivencia zombie realista para 2 jugadores online, hecho para iPhone (web instalable, PWA). Este documento es la fuente de verdad del proyecto: si el código y el documento se contradicen, pregunta antes de seguir.
+Juego de supervivencia zombie realista para 2 jugadores online, hecho para iPhone (web instalable, PWA). Este documento es la fuente de verdad del proyecto: si el código y el documento se contradicen, pregunta antes de seguir.
 
 Todo el arte, los nombres, los textos y el mapa son originales. El género es el de los simuladores de supervivencia, pero no se copian gráficos, nombres, mapas ni textos de otros juegos.
 
@@ -181,6 +181,7 @@ Niveles 0 a 10, suben con el uso y más rápido si leíste el libro: fuerza, res
 - El botón de interactuar cambia según lo que tengas cerca. Mantenerlo abre más opciones.
 - Dos ranuras rápidas para arma y linterna o venda.
 - Inventario a pantalla completa por secciones, usable con el pulgar. El tiempo no se detiene.
+- Interfaz pensada primero para iPhone horizontal: respeta el notch, usa pocos textos e íconos finos, y la misma paleta de atardecer en todas las pantallas.
 - Botones de al menos 44 px. En PC: teclado y ratón para pruebas.
 
 ## 8. Mapa
