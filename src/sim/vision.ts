@@ -1,10 +1,11 @@
+import { NEEDS } from '../data/needs'
 import { NOISE } from '../data/noise'
 import { BODY_HEIGHT, VISION } from '../data/vision'
 import { angleDelta } from './angles'
 import { GAME_MAP, isClosed, type Rect } from './map'
+import { needLevel } from './needs'
 import type { GameState, PlayerState, Vec2 } from './state'
 
-const HALF_ANGLE = (VISION.halfAngleDegrees * Math.PI) / 180
 const DOOR_HEIGHT = 2.1
 
 /** Dónde entra el segmento al rectángulo: de 0 a 1, o Infinity si no lo toca. */
@@ -43,6 +44,11 @@ function countBlockers(state: Readonly<GameState>, from: Vec2, to: Vec2, height:
   return count
 }
 
+/** El cansancio cierra el cono de visión. */
+export function visionHalfAngle(player: Readonly<PlayerState>): number {
+  return ((VISION.halfAngleDegrees * Math.PI) / 180) * NEEDS.fatigueVision[needLevel(player.fatigue)]!
+}
+
 /** Lo que el jugador ve ahora: un cono hacia delante, sin atravesar paredes. */
 export function playerSees(state: Readonly<GameState>, player: Readonly<PlayerState>, point: Vec2): boolean {
   const dx = point.x - player.position.x
@@ -50,7 +56,7 @@ export function playerSees(state: Readonly<GameState>, player: Readonly<PlayerSt
   const distance = Math.hypot(dx, dz)
   if (distance > VISION.range) return false
   const angle = Math.abs(angleDelta(player.facing, Math.atan2(dx, dz)))
-  if (distance > VISION.nearRadius && angle > HALF_ANGLE) return false
+  if (distance > VISION.nearRadius && angle > visionHalfAngle(player)) return false
   return !sightBlocked(state, player.position, point, BODY_HEIGHT.standing)
 }
 

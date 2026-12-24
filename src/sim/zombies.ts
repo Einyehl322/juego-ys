@@ -4,8 +4,10 @@ import { BODY_HEIGHT } from '../data/vision'
 import { HORDE, ZOMBIE, ZOMBIE_NOISE } from '../data/zombies'
 import { angleDelta } from './angles'
 import { clamp, overlapsCircle, resolveCollisions } from './collision'
+import { darkness, MINUTES_PER_DAY, START_MINUTE } from './clock'
 import { emit, type GameEvent } from './events'
 import { GAME_MAP, isClosed } from './map'
+import { damagePlayer } from './damage'
 import { canWalkStraight, isFreeSpot, isReachable, routeTo } from './navigation'
 import { random, randomBetween } from './random'
 import type { GameState, PlayerState, Vec2, ZombieState } from './state'
@@ -115,12 +117,13 @@ function stepZombie(state: GameState, zombie: ZombieState, noises: GameEvent[]):
 function look(state: GameState, zombie: ZombieState): void {
   let nearest: PlayerState | undefined
   let nearestDistance = Infinity
+  const light = 1 - darkness(state.clock) * (1 - ZOMBIE.nightSight)
   for (const player of Object.values(state.players)) {
     if (player.health <= 0) continue
     const dx = player.position.x - zombie.position.x
     const dz = player.position.z - zombie.position.z
     const distance = Math.hypot(dx, dz)
-    const range = player.crouching ? ZOMBIE.sightRangeCrouched : ZOMBIE.sightRange
+    const range = (player.crouching ? ZOMBIE.sightRangeCrouched : ZOMBIE.sightRange) * light
     if (distance > range || distance >= nearestDistance) continue
     // Mientras persigue, no pierde de vista a quien le da la vuelta de cerca.
     const angle = Math.abs(angleDelta(zombie.facing, Math.atan2(dx, dz)))
@@ -306,26 +309,14 @@ function attack(state: GameState, zombie: ZombieState): void {
     const distance = Math.hypot(target.position.x - zombie.position.x, target.position.z - zombie.position.z)
     // Apartarse a tiempo esquiva el golpe.
     if (distance <= ZOMBIE.attackReach && !sightBlocked(state, zombie.position, target.position, BODY_HEIGHT.standing)) {
-      hurtPlayer(state, target, randomBetween(state, ZOMBIE.damage.min, ZOMBIE.damage.max) * (zombie.crawling ? 0.6 : 1))
+      target.sinceHurt = 0
+      emit(state, 'hurt', target.position, 0, target.id)
+      const damage = randomBetween(state, ZOMBIE.damage.min, ZOMBIE.damage.max) * (zombie.crawling ? 0.6 : 1)
+      damagePlayer(state, target, damage, 'zombie')
     }
   }
   zombie.mode = 'recover'
   zombie.timer = ZOMBIE.attackRecovery
-}
-
-function hurtPlayer(state: GameState, player: PlayerState, damage: number): void {
-  player.health = Math.max(0, player.health - damage)
-  player.sinceHurt = 0
-  emit(state, 'hurt', player.position, 0, player.id)
-  if (player.health > 0) return
-  player.diedAtTick = state.tick
-  player.velocity = { x: 0, z: 0 }
-  player.moveInput = { x: 0, z: 0 }
-  player.attackHeld = false
-  player.charge = 0
-  player.queued = null
-  player.action = null
-  emit(state, 'death', player.position, 0, player.id)
 }
 
 function nearestPlayer(state: GameState, zombie: ZombieState, range: number): PlayerState | undefined {
@@ -411,8 +402,8 @@ function separate(state: GameState, zombies: ZombieState[]): void {
 /** Con el tiempo llegan más, siempre lejos y sin que se vea. */
 function receiveArrivals(state: GameState, living: number): void {
   if (!state.hordeActive || state.tick % (HORDE.arrivalSeconds * TICKS_PER_SECOND) !== 0) return
-  const minutes = state.tick / TICKS_PER_SECOND / 60
-  const total = HORDE.start + HORDE.indoors.length + minutes * HORDE.growthPerMinute
+  const days = (state.clock - START_MINUTE) / MINUTES_PER_DAY
+  const total = HORDE.start + HORDE.indoors.length + days * HORDE.growthPerDay
   if (living >= Math.min(HORDE.max, total)) return
   const spot = findArrivalSpot(state, HORDE.arrivalDistance)
   if (spot) addZombie(state, spot)

@@ -1,8 +1,11 @@
 import { CHARACTERS } from '../data/characters'
 import { WEAPONS, type ActionKind, type WeaponId } from '../data/combat'
+import type { ItemId } from '../data/items'
 import { MAP } from '../data/map'
+import { NEEDS } from '../data/needs'
 import { PLAYER } from '../data/player'
 import { DOOR_HEALTH } from '../data/zombies'
+import { START_MINUTE } from './clock'
 import type { GameEvent } from './events'
 import { GAME_MAP } from './map'
 
@@ -43,8 +46,59 @@ export interface PlayerState {
   action: ActionState | null
   weapon: { id: WeaponId; uses: number }
   kills: number
-  /** Cuándo murió, o null si sigue con vida. */
-  diedAtTick: number | null
+  /** De 0 (bien) a 100. */
+  hunger: number
+  thirst: number
+  fatigue: number
+  asleep: boolean
+  /** Lo que lleva encima, sin contar el arma en la mano ni la mochila. */
+  items: Item[]
+  bag: BagId | null
+  /** Algo que toma tiempo; moverse lo interrumpe. */
+  task: TaskState | null
+  /** Mueble o montón que tiene abierto. */
+  openContainer: string | null
+  /** Cuándo murió según el reloj del juego, o null si sigue con vida. */
+  diedAtMinute: number | null
+  deathCause: DeathCause | null
+}
+
+export type DeathCause = 'zombie' | 'hunger' | 'thirst' | 'load'
+export type BagId = 'courierBag' | 'hikingBag'
+
+export interface Item {
+  id: string
+  type: ItemId
+  /** Golpes que le quedan, si es un arma. */
+  uses: number
+}
+
+export type TaskKind =
+  | 'search'
+  | 'take'
+  | 'store'
+  | 'eat'
+  | 'drink'
+  | 'forceCan'
+  | 'heal'
+  | 'equip'
+  | 'tap'
+
+export interface TaskState {
+  kind: TaskKind
+  /** Objeto o mueble sobre el que actúa. */
+  target: string
+  elapsed: number
+  total: number
+  /** Objetos que siguen después de este. */
+  queue: string[]
+}
+
+export interface ContainerState {
+  items: Item[]
+  searched: boolean
+  /** Solo en lo que se dejó en el suelo. */
+  position?: Vec2
 }
 
 export interface ActionState {
@@ -101,10 +155,14 @@ export interface DoorState {
 
 export interface GameState {
   tick: number
+  /** Minutos de juego desde las 00:00 del día 1. */
+  clock: number
   /** Estado del azar; cambia con cada número que se pide. */
   seed: number
   players: Record<PlayerId, PlayerState>
   doors: Record<string, DoorState>
+  containers: Record<string, ContainerState>
+  nextItemId: number
   zombies: Record<string, ZombieState>
   nextZombieId: number
   /** Si siguen llegando zombies. */
@@ -126,7 +184,7 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     crouching: false,
     stepDistance: 0,
     health: PLAYER.health,
-    sinceHurt: 0,
+    sinceHurt: 1000,
     energy: PLAYER.energy,
     exhausted: false,
     attackHeld: false,
@@ -135,16 +193,26 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     action: null,
     weapon: { id: weapon, uses: WEAPONS[weapon].uses },
     kills: 0,
-    diedAtTick: null,
+    ...NEEDS.start,
+    asleep: false,
+    items: [],
+    bag: 'courierBag',
+    task: null,
+    openContainer: null,
+    diedAtMinute: null,
+    deathCause: null,
   }
 }
 
 export function createGameState(players: PlayerState[], seed = 1): GameState {
   return {
     tick: 0,
+    clock: START_MINUTE,
     seed,
     players: Object.fromEntries(players.map((player) => [player.id, player])),
     doors: Object.fromEntries(GAME_MAP.doors.map((door) => [door.id, { open: false, health: DOOR_HEALTH }])),
+    containers: Object.fromEntries(GAME_MAP.containers.map(({ id }) => [id, { items: [], searched: false }])),
+    nextItemId: 1,
     zombies: {},
     nextZombieId: 1,
     hordeActive: false,

@@ -130,7 +130,8 @@ describe('muerte', () => {
     }
     wait(state, 15)
     expect(player.health).toBe(0)
-    expect(player.diedAtTick).toBeGreaterThan(0)
+    expect(player.diedAtMinute).toBeGreaterThan(0)
+    expect(player.deathCause).toBe('zombie')
     const { position } = structuredClone(player)
     send(state, { type: 'control', direction: { x: 1, z: 0 }, run: true, crouch: false, attack: true })
     wait(state, 3)

@@ -12,11 +12,14 @@ import { screenToWorldDirection } from './render/view'
 import { settings } from './settings'
 import type { ControlCommand } from './sim/commands'
 import { findInteraction } from './sim/interaction'
-import { createGameState, createPlayer } from './sim/state'
-import { populate } from './sim/zombies'
+import { ITEMS } from './data/items'
+import { EventReader } from './sim/EventReader'
+import { createNewGame } from './sim/newGame'
+import { canSleep } from './sim/tasks'
 import { element } from './ui/dom'
 import { setupDeath } from './ui/death'
 import { createHud } from './ui/hud'
+import { createInventory } from './ui/inventory'
 import { setupMenu } from './ui/menu'
 
 const DEATH_PAUSE_MS = 1800
@@ -52,12 +55,20 @@ function startGame(): void {
   }
   const actions = new ActionInput(() => {
     const target = currentTarget()
-    if (playing && target) transport.send({ type: 'interact', targetId: target.id, action: target.action })
+    const { current } = transport.getView()
+    const player = current.players[transport.localPlayerId]
+    if (!playing || !target || !player || inventory.isOpen) return
+    if (target.type === 'bed') {
+      const answer = canSleep(current, player)
+      if (answer !== 'yes') hud.announce(answer)
+    }
+    transport.send({ type: 'interact', targetId: target.id, action: target.action })
   }, () => {
-    if (playing) transport.send({ type: 'shove' })
+    if (playing && !inventory.isOpen) transport.send({ type: 'shove' })
   })
   setupZoom(element('hud'), (factor) => renderer.zoomBy(factor), () => input.cancelStick())
   const audio = new GameAudio()
+  const events = new EventReader()
   const hud = createHud()
   const fps = element('fps')
   const hint = element('move-hint')
@@ -74,8 +85,28 @@ function startGame(): void {
   let framesSince = lastFrame
 
   const showHud = () => {
-    element('hud').hidden = !playing || diedAt !== undefined
+    element('hud').hidden = !playing || diedAt !== undefined || inventory.isOpen
   }
+  const inventory = createInventory(
+    (command) => transport.send(command),
+    () => {
+      input.reset()
+      actions.reset()
+      showHud()
+    },
+  )
+  const toggleBag = () => {
+    if (!playing || diedAt !== undefined) return
+    if (inventory.isOpen) inventory.close()
+    else inventory.open()
+  }
+  element('open-bag').addEventListener('click', toggleBag)
+  element('heal').addEventListener('click', () => {
+    const items = transport.getView().current.players[transport.localPlayerId]?.items ?? []
+    // Primero lo más sencillo: el botiquín se guarda para después.
+    const [best] = items.filter((item) => ITEMS[item.type].heal).sort((a, b) => ITEMS[a.type].heal! - ITEMS[b.type].heal!)
+    if (best) transport.send({ type: 'item', itemId: best.id, action: 'use' })
+  })
   const death = setupDeath(() => {
     transport.close()
     transport = createLocalGame()
@@ -99,6 +130,7 @@ function startGame(): void {
   })
   const pause = () => {
     if (!playing) return
+    inventory.close()
     playing = false
     input.reset()
     actions.reset()
@@ -109,6 +141,7 @@ function startGame(): void {
   element('pause').addEventListener('click', pause)
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Escape') pause()
+    if (event.code === 'KeyI' && !event.repeat) toggleBag()
   })
   portrait.addEventListener('change', () => {
     input.reset()
@@ -131,19 +164,24 @@ function startGame(): void {
     lastFrame = now
 
     if (playing && !portrait.matches) {
-      const control: ControlCommand = {
-        type: 'control',
-        direction: screenToWorldDirection(input.read()),
-        ...actions.read(),
-      }
+      const control: ControlCommand = inventory.isOpen
+        ? NO_CONTROL
+        : { type: 'control', direction: screenToWorldDirection(input.read()), ...actions.read() }
       if (!sameControl(control, sent)) {
         transport.send(control)
         sent = control
         if (control.direction.x !== 0 || control.direction.z !== 0) hint.classList.add('done')
       }
       transport.update(delta)
-      const player = transport.getView().current.players[transport.localPlayerId]
-      if (player) hud.update(currentTarget(), player, transport.getView().current)
+      const { current } = transport.getView()
+      const player = current.players[transport.localPlayerId]
+      if (player) {
+        inventory.update(current, player)
+        hud.update(currentTarget(), player, current)
+      }
+      for (const event of events.read(current)) {
+        if (event.type === 'full' && event.source === transport.localPlayerId) hud.announce('full')
+      }
       if (player && player.health <= 0) {
         if (diedAt === undefined) {
           diedAt = now
@@ -170,9 +208,7 @@ function startGame(): void {
 }
 
 function createLocalGame(): NetworkTransport {
-  const state = createGameState([createPlayer('local', 'rosa')], Date.now() | 0)
-  populate(state)
-  const transport = new LocalTransport(state, 'local')
+  const transport = new LocalTransport(createNewGame('local', Date.now() | 0), 'local')
   // Solo en la computadora de desarrollo, para revisar la partida.
   if (import.meta.env.DEV) Object.assign(window, { game: transport })
   return transport

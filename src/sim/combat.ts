@@ -4,6 +4,7 @@ import { BODY_HEIGHT } from '../data/vision'
 import { angleDelta } from './angles'
 import { clamp } from './collision'
 import { emit } from './events'
+import { strengthOf } from './needs'
 import { random, randomBetween } from './random'
 import type { GameState, PlayerState, ZombieState } from './state'
 import { TICK_SECONDS } from './time'
@@ -54,7 +55,8 @@ function startAction(state: GameState, player: PlayerState): void {
 
 function strike(state: GameState, player: PlayerState): void {
   const { kind, power, tired } = player.action!
-  const { strength, shove } = CHARACTERS[player.character]
+  const { shove } = CHARACTERS[player.character]
+  const strength = strengthOf(player)
   const effort = tired ? COMBAT.tiredDamage : 1
 
   if (kind === 'shove') {

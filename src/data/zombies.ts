@@ -12,6 +12,8 @@ export const ZOMBIE = {
 
   sightRange: 11,
   sightRangeCrouched: 5.5,
+  /** De noche ven esta parte de lo normal. */
+  nightSight: 0.6,
   sightHalfAngleDegrees: 55,
   /** A esta distancia te nota al instante si te ve. */
   instantSight: 2,
@@ -51,8 +53,8 @@ export const HORDE = {
   /** Metros libres alrededor del inicio de la partida. */
   startDistance: 13,
   /** Después llegan más, cada vez hasta un máximo mayor. */
-  arrivalSeconds: 14,
+  arrivalSeconds: 30,
   arrivalDistance: 15,
-  growthPerMinute: 1.5,
+  growthPerDay: 5,
   max: 40,
 } as const

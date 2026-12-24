@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { VISION } from '../data/vision'
-import type { GameState, Vec2 } from '../sim/state'
-import { castSight } from '../sim/vision'
+import type { GameState, PlayerState, Vec2 } from '../sim/state'
+import { castSight, visionHalfAngle } from '../sim/vision'
 
 const RAYS = 720
 const RANGE = 30
@@ -15,13 +15,13 @@ export class SightShade {
   private readonly texture = new THREE.DataTexture(this.distances, RAYS, 1, THREE.RedFormat, THREE.FloatType)
   private readonly uniforms = {
     sightMap: { value: this.texture },
-    sightViewer: { value: new THREE.Vector3() },
+    sightViewer: { value: new THREE.Vector4() },
   }
 
-  update(state: Readonly<GameState>, viewer: Vec2, facing: number): void {
+  update(state: Readonly<GameState>, viewer: Vec2, facing: number, player: Readonly<PlayerState>): void {
     castSight(state, viewer, RANGE, this.distances)
     this.texture.needsUpdate = true
-    this.uniforms.sightViewer.value.set(viewer.x, viewer.z, facing)
+    this.uniforms.sightViewer.value.set(viewer.x, viewer.z, facing, visionHalfAngle(player))
   }
 
   /** Hace que un material respete el cono de visión. */
@@ -45,7 +45,7 @@ export class SightShade {
           `#include <common>
           varying vec2 vSight;
           uniform highp sampler2D sightMap;
-          uniform vec3 sightViewer;
+          uniform vec4 sightViewer;
           float sightRay(float index, float reach) {
             float limit = texelFetch(sightMap, ivec2(int(mod(index, ${RAYS}.0)), 0), 0).r;
             return 1.0 - smoothstep(limit + 0.3, limit + 0.5, reach);
@@ -57,7 +57,7 @@ export class SightShade {
             float ray = angle / 6.2831853 * ${RAYS}.0 + ${RAYS}.0 - 0.5;
             float open = mix(sightRay(floor(ray), reach), sightRay(floor(ray) + 1.0, reach), fract(ray));
             float turn = abs(mod(angle - sightViewer.z + 9.4247780, 6.2831853) - 3.1415927);
-            float cone = 1.0 - smoothstep(${rad(VISION.halfAngleDegrees - 6)}, ${rad(VISION.halfAngleDegrees + 6)}, turn);
+            float cone = 1.0 - smoothstep(sightViewer.w - 0.1, sightViewer.w + 0.1, turn);
             float near = 1.0 - smoothstep(${(VISION.nearRadius - 0.6).toFixed(2)}, ${(VISION.nearRadius + 0.6).toFixed(2)}, reach);
             return mix(0.5, 1.0, open * max(cone, near));
           }`,
@@ -66,5 +66,3 @@ export class SightShade {
     }
   }
 }
-
-const rad = (degrees: number): string => ((degrees * Math.PI) / 180).toFixed(4)

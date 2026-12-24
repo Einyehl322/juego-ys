@@ -1,4 +1,5 @@
 import { MAP, WALL_HEIGHT, WALL_THICKNESS, type BuildingData, type PlaceKind } from '../data/map'
+import { LOOT, type LootPlace } from '../data/loot'
 import { PROP_HEIGHT, type PropKind } from '../data/props'
 import type { GameState, Vec2 } from './state'
 
@@ -48,6 +49,21 @@ export interface Building {
   props: Prop[]
 }
 
+/** Mueble que se puede registrar. */
+export interface MapContainer {
+  id: string
+  kind: PropKind
+  place: LootPlace
+  rect: Rect
+}
+
+/** Mueble que se usa sin abrirlo. */
+export interface Fixture {
+  id: string
+  kind: 'sink' | 'bed'
+  rect: Rect
+}
+
 export interface GameMap {
   bounds: Rect
   buildings: Building[]
@@ -57,6 +73,9 @@ export interface GameMap {
   colliders: Rect[]
   /** Lo que puede tapar la vista, con su altura. Las ventanas no tapan. */
   sightBlockers: { rect: Rect; top: number }[]
+  containers: MapContainer[]
+  containersById: Record<string, MapContainer>
+  fixtures: Fixture[]
 }
 
 const SILL = 0.9
@@ -84,6 +103,18 @@ function buildMap(): GameMap {
     rect: { minX, minZ, maxX, maxZ },
   }))
   colliders.push(...props.map((prop) => prop.rect))
+  const containers: MapContainer[] = []
+  const fixtures: Fixture[] = []
+  const register = (owner: string, place: LootPlace, list: Prop[]) => {
+    list.forEach(({ kind, rect }, index) => {
+      const id = `${owner}-${kind}-${index}`
+      if (LOOT[place][kind]) containers.push({ id, kind, place, rect })
+      if (kind === 'sink' || kind === 'bed') fixtures.push({ id, kind, rect })
+    })
+  }
+  for (const building of buildings) register(building.id, building.place, building.props)
+  register('outdoors', 'outdoors', props)
+
   const sightBlockers = [
     ...buildings.flatMap((b) => b.walls.flatMap((wall) => wall.pieces)).filter((piece) => piece.bottom === 0),
     ...[...props, ...buildings.flatMap((b) => b.props)]
@@ -97,6 +128,9 @@ function buildMap(): GameMap {
     props,
     colliders,
     sightBlockers,
+    containers,
+    containersById: Object.fromEntries(containers.map((container) => [container.id, container])),
+    fixtures,
     doors: buildings.flatMap((b) => b.doors),
   }
 }

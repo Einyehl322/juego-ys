@@ -333,7 +333,8 @@ h1 {
 }
 
 #notice {
-  position: absolute;
+  position: fixed;
+  z-index: 1;
   left: 50%;
   bottom: 112px;
   margin: 0;
@@ -399,6 +400,286 @@ h1 {
   }
 }
 
+/* Necesidades: solo se ven cuando importan */
+#needs {
+  display: flex;
+  gap: 8px;
+}
+
+#needs svg {
+  display: none;
+  width: 22px;
+  height: 22px;
+}
+
+#needs svg[data-level='1'],
+#needs svg[data-level='2'],
+#needs svg[data-level='3'],
+#needs svg[data-level='4'] {
+  display: block;
+}
+
+#needs svg[data-level='1'] {
+  stroke: #cfd2ca;
+}
+
+#needs svg[data-level='2'] {
+  stroke: #e3c767;
+}
+
+#needs svg[data-level='3'] {
+  stroke: #e58f55;
+}
+
+#needs svg[data-level='4'] {
+  stroke: #ee5a4e;
+  animation: throb 1s ease-in-out infinite alternate;
+}
+
+@keyframes throb {
+  to {
+    opacity: 0.35;
+  }
+}
+
+svg.line,
+#needs svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#clock {
+  position: absolute;
+  top: 26px;
+  right: 116px;
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+#clock.night {
+  color: #a9bce4;
+}
+
+#open-bag,
+#heal {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#open-bag {
+  top: 12px;
+  right: 60px;
+  opacity: 0.85;
+}
+
+#open-bag svg,
+#heal svg,
+#bag-close svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  pointer-events: none;
+}
+
+#heal {
+  right: 190px;
+  bottom: 96px;
+  border: 1px solid #c9584f;
+  border-radius: 50%;
+  background: rgb(12 16 15 / 0.25);
+  color: #e58a82;
+}
+
+/* Mochila */
+#bag {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 460px);
+  justify-content: center;
+  gap: 28px;
+  padding: calc(14px + var(--safe-top)) calc(66px + var(--safe-right)) calc(12px + var(--safe-bottom))
+    calc(20px + var(--safe-left));
+  background: rgb(18 22 21 / 0.92);
+}
+
+#bag.with-box {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.column header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.column h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+#bag-load,
+#bag-worn {
+  margin: 0;
+  color: #aab0a8;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+#bag-load.over {
+  color: #e58f55;
+}
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+.list h3 {
+  margin: 10px 0 2px;
+  color: #8f968e;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 1px solid rgb(228 230 223 / 0.09);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  touch-action: pan-y;
+}
+
+.item svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  opacity: 0.75;
+}
+
+.item span {
+  flex: 1;
+}
+
+.item small {
+  color: #aab0a8;
+}
+
+.item.selected {
+  border-radius: 8px;
+  background: rgb(224 160 178 / 0.16);
+}
+
+.item.pending {
+  opacity: 0.45;
+}
+
+.note {
+  color: #8f968e;
+}
+
+#bag-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+#bag-actions:empty {
+  display: none;
+}
+
+#bag-actions .main {
+  border-color: var(--rosa);
+  color: var(--rosa);
+}
+
+#bag-close {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  right: calc(12px + var(--safe-right));
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Lo que está en curso, visible también sobre la mochila */
+#task {
+  position: fixed;
+  left: 50%;
+  bottom: calc(26px + var(--safe-bottom));
+  z-index: 1;
+  padding: 8px 14px 10px;
+  border-radius: 10px;
+  background: rgb(12 16 15 / 0.85);
+  font-size: 14px;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#task p {
+  margin: 0 0 6px;
+}
+
+#task .bar {
+  --fill: var(--rosa);
+  width: 170px;
+}
+
+#sleep {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgb(8 10 14 / 0.82);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#sleep p {
+  margin: 0;
+}
+
+#sleep small {
+  color: #aab0a8;
+  font-size: 14px;
+}
+
 /* Botones de acción: solo un trazo fino, al alcance del pulgar derecho */
 #actions button {
   position: absolute;
@@ -430,6 +711,17 @@ h1 {
   bottom: 18px;
   width: 78px;
   height: 78px;
+}
+
+#interact svg {
+  display: none;
+}
+
+#interact[data-kind='door'] svg[data-kind='door'],
+#interact[data-kind='container'] svg[data-kind='container'],
+#interact[data-kind='sink'] svg[data-kind='sink'],
+#interact[data-kind='bed'] svg[data-kind='bed'] {
+  display: block;
 }
 
 #attack svg {

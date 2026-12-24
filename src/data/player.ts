@@ -1,3 +1,5 @@
+import type { ItemId } from './items'
+
 /** Balance del movimiento. Distancias en metros, tiempos en segundos. */
 export const PLAYER = {
   crouchSpeed: 1.1,
@@ -13,7 +15,7 @@ export const PLAYER = {
   health: 100,
   /** Se cura despacio si pasa un rato sin recibir golpes. */
   healDelay: 10,
-  healPerSecond: 0.5,
+  healPerSecond: 0.15,
   energy: 100,
   runEnergy: 9,
   restEnergy: 13,
@@ -22,4 +24,8 @@ export const PLAYER = {
   exhaustedUntil: 30,
   /** Distancia máxima al centro de una puerta para usarla. */
   reach: 1.5,
+  /** Metros hasta el borde de un mueble para usarlo. */
+  useReach: 0.75,
 } as const
+
+export const STARTING_ITEMS: ItemId[] = ['water', 'crackers', 'bandage']

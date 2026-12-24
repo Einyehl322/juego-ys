@@ -1,12 +1,15 @@
 import * as THREE from 'three'
 import { CAMERA } from '../data/camera'
+import { CHARACTERS } from '../data/characters'
 import { ACTIONS, COMBAT } from '../data/combat'
 import { PLAYER } from '../data/player'
 import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
 import type { GameState, PlayerId, PlayerState } from '../sim/state'
+import { darkness } from '../sim/clock'
 import { EventReader } from '../sim/EventReader'
 import { playerSees } from '../sim/vision'
+import { PileView } from './PileView'
 import { Ripples } from './Ripples'
 import { createRosaModel, type ActionPose, type CharacterModel } from './rosaModel'
 import { SightShade } from './SightShade'
@@ -20,6 +23,8 @@ const CAMERA_DISTANCE = 30
 const FOG_COLOR = 0x737b78
 /** Metros a los que se insinúa un zombie que no se ve. */
 const HEARING_HINT = 13
+const MOONLIGHT = new THREE.Color(0x7f97c4)
+const NIGHT_SKY = new THREE.Color(0x10151c)
 const SHADOW_SIZE = 1024
 const SHADOW_REACH = 13
 const SUN_DIRECTION = new THREE.Vector3(5, 18, 10).normalize()
@@ -39,6 +44,9 @@ export class GameRenderer {
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 90)
   private readonly sun = new THREE.DirectionalLight(0xe6e2d4, 2.4)
+  private readonly ambient = new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5)
+  private readonly sky = new THREE.Color(FOG_COLOR)
+  private readonly fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE + 3, CAMERA_DISTANCE + 19)
   private readonly sunRight = new THREE.Vector3()
   private readonly sunUp = new THREE.Vector3()
   private readonly cameraOffset = new THREE.Vector3()
@@ -46,6 +54,7 @@ export class GameRenderer {
   private readonly goal = new THREE.Vector3()
   private readonly shade = new SightShade()
   private readonly world = new WorldView(this.shade)
+  private readonly piles = new PileView(this.shade)
   private readonly crowd = new ZombieCrowd()
   private readonly ripples = new Ripples()
   private readonly splatter = new Splatter()
@@ -60,9 +69,9 @@ export class GameRenderer {
     this.renderer.shadowMap.enabled = true
     container.append(this.renderer.domElement)
 
-    this.scene.background = new THREE.Color(FOG_COLOR)
-    this.scene.fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE + 3, CAMERA_DISTANCE + 19)
-    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), this.world.root, this.crowd.root, this.ripples.root, this.splatter.mesh)
+    this.scene.background = this.sky
+    this.scene.fog = this.fog
+    this.scene.add(this.ambient, this.world.root, this.crowd.root, this.ripples.root, this.splatter.mesh, this.piles.root)
 
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE)
@@ -112,7 +121,7 @@ export class GameRenderer {
 
       const speed = Math.hypot(player.velocity.x, player.velocity.z)
       visual.effort = THREE.MathUtils.damp(visual.effort, speed / PLAYER.runSpeed, 12, deltaSeconds)
-      visual.crouch = THREE.MathUtils.damp(visual.crouch, player.crouching ? 1 : 0, 12, deltaSeconds)
+      visual.crouch = THREE.MathUtils.damp(visual.crouch, player.crouching || player.asleep || player.task?.kind === 'search' ? 1 : 0, 12, deltaSeconds)
       // Al correr, los pasos son más largos.
       visual.stride += speed * (4.8 - 2.2 * visual.effort) * deltaSeconds
       const hurt = player.sinceHurt < 0.3 && player.health < PLAYER.health
@@ -124,19 +133,21 @@ export class GameRenderer {
         crouch: visual.crouch,
         flinch: visual.flinch,
         fall: visual.fall,
-        armed: player.weapon.id !== 'fists',
+        weapon: player.weapon.id,
         charge: Math.min(1, player.charge / COMBAT.chargeTime),
         action: actionPose(before, player, view.alpha),
         time,
       })
 
       if (id === localPlayerId) {
-        this.shade.update(view.current, root.position, root.rotation.y)
+        this.shade.update(view.current, root.position, root.rotation.y, player)
         this.world.update(view.current, root.position, deltaSeconds)
+        this.lightFor(darkness(view.current.clock) * CHARACTERS[player.character].night)
         this.follow(root.position, root.rotation.y, deltaSeconds)
       }
     }
     const viewer = view.current.players[localPlayerId]
+    this.piles.update(view.current)
     this.crowd.update(view.previous, view.current, view.alpha, viewer, deltaSeconds, time)
     this.showEvents(view.current, localPlayerId)
     this.ripples.update(deltaSeconds)
@@ -159,6 +170,16 @@ export class GameRenderer {
       if (distance > HEARING_HINT || playerSees(state, viewer, event)) continue
       this.ripples.add(event, event.type === 'bang' || event.type === 'doorBreak' ? 1.6 : 1, 0xd9cf9a, 0.7)
     }
+  }
+
+  /** De noche la luz baja y se vuelve azul; nunca llega a negro total. */
+  private lightFor(night: number): void {
+    this.sun.intensity = THREE.MathUtils.lerp(2.4, 0.5, night)
+    this.sun.color.setHex(0xe6e2d4).lerp(MOONLIGHT, night)
+    this.ambient.intensity = THREE.MathUtils.lerp(2.5, 0.85, night)
+    this.ambient.color.setHex(0xb9c4c4).lerp(MOONLIGHT, night)
+    this.sky.setHex(FOG_COLOR).lerp(NIGHT_SKY, night)
+    this.fog.color.copy(this.sky)
   }
 
   private getPlayerView(id: PlayerId): PlayerView {

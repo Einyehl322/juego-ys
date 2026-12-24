@@ -103,6 +103,25 @@ function play(audio: Audio, out: AudioNode, event: GameEvent, state: Readonly<Ga
     case 'doorClose':
       tone(audio, out, { wave: 'sine', from: 130, to: 70, volume: 0.4, seconds: 0.12 })
       return burst(audio, out, { filter: 'lowpass', frequency: 900, volume: 0.45, seconds: 0.08 })
+    case 'item':
+      return burst(audio, out, { filter: 'bandpass', frequency: 1800, volume: 0.16, seconds: 0.07 })
+    case 'full':
+      return tone(audio, out, { wave: 'triangle', from: 200, to: 150, volume: 0.2, seconds: 0.16 })
+    case 'eat':
+      for (let i = 0; i < 3; i++) {
+        burst(audio, out, { filter: 'bandpass', frequency: 1300, volume: 0.22, seconds: 0.06, delay: i * 0.17 })
+      }
+      return
+    case 'drink':
+      for (let i = 0; i < 3; i++) {
+        burst(audio, out, { filter: 'lowpass', frequency: 520, volume: 0.4, seconds: 0.08, delay: i * 0.2 })
+      }
+      return
+    case 'heal':
+      return burst(audio, out, { filter: 'highpass', frequency: 1900, volume: 0.16, seconds: 0.3 })
+    case 'forceCan':
+      tone(audio, out, { wave: 'square', from: 620, to: 380, volume: 0.1, seconds: 0.12 })
+      return burst(audio, out, { filter: 'bandpass', frequency: 1700, volume: 0.6, seconds: 0.12 })
     case 'weaponBreak':
       tone(audio, out, { wave: 'square', from: 1300, to: 700, volume: 0.12, seconds: 0.25 })
       return burst(audio, out, { filter: 'highpass', frequency: 2200, volume: 0.4, seconds: 0.12 })

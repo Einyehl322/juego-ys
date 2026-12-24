@@ -2,6 +2,9 @@
 export const WEAPONS = {
   crowbar: { damage: 26, reach: 1.35, uses: 90 },
   wrench: { damage: 30, reach: 1.2, uses: 110 },
+  bat: { damage: 25, reach: 1.45, uses: 55 },
+  hammer: { damage: 24, reach: 1.1, uses: 120 },
+  knife: { damage: 20, reach: 1, uses: 40 },
   fists: { damage: 9, reach: 1.05, uses: Infinity },
 } as const
 

@@ -15,6 +15,12 @@ export type GameEventType =
   | 'hit'
   | 'kill'
   | 'weaponBreak'
+  | 'item'
+  | 'full'
+  | 'eat'
+  | 'drink'
+  | 'heal'
+  | 'forceCan'
 
 /** Algo que acaba de pasar: lo oyen los zombies, el sonido y los efectos. */
 export interface GameEvent {

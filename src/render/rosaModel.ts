@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { WeaponId } from '../data/combat'
 
 /** Lo que el render necesita de un personaje; un modelo final dará lo mismo. */
 export interface CharacterModel {
@@ -18,7 +19,7 @@ export interface CharacterPose {
   /** 0 a 1: cuánto se ha cargado el golpe. */
   charge: number
   action: ActionPose | undefined
-  armed: boolean
+  weapon: WeaponId
   /** 0 a 1: encogida por un golpe recibido. */
   flinch: number
   /** 0 de pie, 1 tendida en el suelo. */
@@ -47,6 +48,8 @@ const COLORS = {
   boots: 0x352d28,
   backpack: 0x3c4a4a,
   metal: 0x6d3a34,
+  steel: 0x8b9294,
+  wood: 0x94714a,
 }
 
 /** Rosa provisional, hecha con formas simples. Mide 1,72 m y mira a +z. */
@@ -109,10 +112,26 @@ export function createRosaModel(): CharacterModel {
   })
 
   // Barreta en la mano derecha
-  const crowbar = pivot(arms[0]!, 0, -0.47, 0)
-  crowbar.rotation.x = 0.5
+  const inHand = () => {
+    const weapon = pivot(arms[0]!, 0, -0.47, 0)
+    weapon.rotation.x = 0.5
+    return weapon
+  }
+  const crowbar = inHand()
   add(crowbar, new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6), COLORS.metal, [0, 0, 0.26], [Math.PI / 2, 0, 0])
   add(crowbar, new THREE.CylinderGeometry(0.02, 0.014, 0.12, 6), COLORS.metal, [0, 0.045, 0.62], [0.4, 0, 0])
+  const bat = inHand()
+  add(bat, new THREE.CylinderGeometry(0.042, 0.02, 0.78, 7), COLORS.wood, [0, 0, 0.3], [Math.PI / 2, 0, 0])
+  const hammer = inHand()
+  add(hammer, new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6), COLORS.wood, [0, 0, 0.12], [Math.PI / 2, 0, 0])
+  add(hammer, new THREE.BoxGeometry(0.05, 0.15, 0.055), COLORS.steel, [0, 0, 0.3])
+  const wrench = inHand()
+  add(wrench, new THREE.BoxGeometry(0.025, 0.04, 0.42), COLORS.steel, [0, 0, 0.16])
+  add(wrench, new THREE.BoxGeometry(0.03, 0.1, 0.08), COLORS.steel, [0, 0, 0.38])
+  const knife = inHand()
+  add(knife, new THREE.BoxGeometry(0.022, 0.03, 0.12), COLORS.dark, [0, 0, 0.03])
+  add(knife, new THREE.BoxGeometry(0.008, 0.035, 0.2), COLORS.steel, [0, 0, 0.19])
+  const weapons = { crowbar, bat, hammer, wrench, knife }
 
   const head = pivot(body, 0, 0.71, 0.01)
   add(head, new THREE.IcosahedronGeometry(0.165, 2), COLORS.fur, [0, 0, 0]).scale.set(1.05, 0.98, 0.95)
@@ -146,7 +165,7 @@ export function createRosaModel(): CharacterModel {
 
   return {
     root,
-    animate({ stride, effort, crouch, time, charge, action, armed, flinch, fall }) {
+    animate({ stride, effort, crouch, time, charge, action, weapon, flinch, fall }) {
       const moving = Math.min(1, effort * 5)
       const swing = Math.sin(stride) * (0.3 + 0.55 * effort) * moving * (1 - 0.35 * crouch)
       const thighBend = 0.95 * crouch
@@ -168,7 +187,7 @@ export function createRosaModel(): CharacterModel {
       arms[0]!.rotation.x = -swing * 0.9 - crouch * 0.6
       arms[1]!.rotation.x = swing * 0.9 - crouch * 0.6
 
-      crowbar.visible = armed
+      for (const [id, model] of Object.entries(weapons)) model.visible = id === weapon
       if (charge > 0) {
         arms[0]!.rotation.x = THREE.MathUtils.lerp(-0.8, -2.7, charge)
         body.rotation.y = -0.45 * charge
