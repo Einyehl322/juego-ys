@@ -8,6 +8,9 @@ export interface Settings {
   character: 'rosa' | 'nubi' | undefined
   /** Id de la skin de Nubi, no su nombre visible. */
   skin: NubiSkin
+  tips: boolean
+  /** Consejos que ya se mostraron. */
+  tipsSeen: string[]
 }
 
 const STORAGE_KEY = 'puerto-ceniza.settings'
@@ -36,5 +39,7 @@ function load(): Settings {
     showFps: saved.showFps === true,
     character: saved.character === 'rosa' || saved.character === 'nubi' ? saved.character : undefined,
     skin: NUBI_SKINS.find((skin) => skin === saved.skin) ?? 'original',
+    tips: saved.tips !== false,
+    tipsSeen: Array.isArray(saved.tipsSeen) ? saved.tipsSeen : [],
   }
 }

@@ -15,6 +15,12 @@ import { findInteraction } from './sim/interaction'
 import { ITEMS } from './data/items'
 import { EventReader } from './sim/EventReader'
 import { createNewGame } from './sim/newGame'
+import { deserialize, serialize } from './save/saveFile'
+import { deleteSave, readSave, writeSave } from './save/saveStore'
+import { exportSave } from './save/shareSave'
+import { readClock } from './sim/clock'
+import type { GameState } from './sim/state'
+import { createTips } from './ui/tips'
 import { TICK_SECONDS } from './sim/time'
 import { canSleep } from './sim/tasks'
 import { element } from './ui/dom'
@@ -25,6 +31,7 @@ import { setupMenu } from './ui/menu'
 
 const DEATH_PAUSE_MS = 1800
 const LEARNING_MS = 9000
+const SAVE_EVERY_SECONDS = 60
 const NO_CONTROL: ControlCommand = {
   type: 'control',
   direction: { x: 0, z: 0 },
@@ -74,7 +81,7 @@ function startGame(): void {
   const events = new EventReader()
   const hud = createHud()
   const fps = element('fps')
-  const hint = element('move-hint')
+  const tips = createTips()
   const portrait = window.matchMedia('(orientation: portrait) and (pointer: coarse)')
 
   let playing = false
@@ -82,6 +89,9 @@ function startGame(): void {
   let diedAt: number | undefined
   let summary = false
   let learningTimer = 0
+  /** Si hay una partida que continuar. */
+  let started = false
+  let sinceSave = 0
   let lastFrame = performance.now()
   let sent = NO_CONTROL
   let frames = 0
@@ -110,9 +120,9 @@ function startGame(): void {
     const [best] = items.filter((item) => ITEMS[item.type].heal).sort((a, b) => ITEMS[a.type].heal! - ITEMS[b.type].heal!)
     if (best) transport.send({ type: 'item', itemId: best.id, action: 'use' })
   })
-  const death = setupDeath(() => {
+  const switchTo = (next: NetworkTransport) => {
     transport.close()
-    transport = createLocalGame()
+    transport = next
     renderer.reset()
     hud.reset()
     input.reset()
@@ -120,26 +130,69 @@ function startGame(): void {
     sent = NO_CONTROL
     diedAt = undefined
     summary = false
+    sinceSave = 0
     death.hide()
     showHud()
-  })
-  const menu = setupMenu(() => {
+  }
+  const death = setupDeath(() => switchTo(createLocalGame()))
+  const localPlayer = () => transport.getView().current.players[transport.localPlayerId]
+  /** Autoguardado: cada minuto, al pausar y al salir de la app. */
+  const save = () => {
+    sinceSave = 0
+    if (!started || (localPlayer()?.health ?? 0) <= 0) return
+    writeSave(serialize(transport.getView().current)).catch((error: unknown) => {
+      console.warn(error)
+      if (playing) hud.announce('saveFailed')
+      else menu.message('saveFailed')
+    })
+  }
+  const showProgress = () => {
+    const { day, hour, minute } = readClock(transport.getView().current.clock)
+    const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+    menu.setProgress(started, t('clock').replace('{d}', String(day)).replace('{t}', time))
+  }
+  const menu = setupMenu({ onPlay: () => {
     playing = true
+    started = true
     element('hud').classList.add('learning')
     clearTimeout(learningTimer)
     learningTimer = window.setTimeout(() => element('hud').classList.remove('learning'), LEARNING_MS)
     death.refresh()
     showHud()
-  }, () => {
+  }, onLook: () => {
     if (!settings.character) return
     transport.send({ type: 'look', character: settings.character, skin: settings.skin })
     // Un solo tick, para verla detrás del menú aunque esté en pausa.
     transport.update(TICK_SECONDS)
-  })
+  }, onNewGame: () => {
+    switchTo(createLocalGame())
+  }, onExport: () => {
+    exportSave(serialize(transport.getView().current)).catch(() => menu.message('saveFailed'))
+  }, onImport: (text) => {
+    const state = deserialize(text)
+    if (!state?.players.local || state.players.local.health <= 0) return false
+    switchTo(openGame(state))
+    started = true
+    save()
+    showProgress()
+    return true
+  } })
+  void readSave()
+    .then((text) => {
+      const state = text ? deserialize(text) : undefined
+      // Si ya empezó a jugar mientras cargaba, no se le cambia la partida.
+      if (started || !state?.players.local) return
+      switchTo(openGame(state))
+      started = true
+      showProgress()
+    })
+    .catch((error: unknown) => console.warn(error))
   const pause = () => {
     if (!playing) return
     inventory.close()
     playing = false
+    save()
+    showProgress()
     input.reset()
     actions.reset()
     showHud()
@@ -178,12 +231,14 @@ function startGame(): void {
       if (!sameControl(control, sent)) {
         transport.send(control)
         sent = control
-        if (control.direction.x !== 0 || control.direction.z !== 0) hint.classList.add('done')
       }
       transport.update(delta)
       const { current } = transport.getView()
       const player = current.players[transport.localPlayerId]
+      sinceSave += delta
+      if (sinceSave > SAVE_EVERY_SECONDS) save()
       if (player) {
+        if (!inventory.isOpen && player.health > 0) tips.update({ state: current, player, target: currentTarget() }, delta)
         inventory.update(current, player)
         hud.update(currentTarget(), player, current)
       }
@@ -193,6 +248,9 @@ function startGame(): void {
       if (player && player.health <= 0) {
         if (diedAt === undefined) {
           diedAt = now
+          // La muerte es permanente.
+          started = false
+          deleteSave().catch((error: unknown) => console.warn(error))
           input.reset()
           actions.reset()
           showHud()
@@ -216,7 +274,11 @@ function startGame(): void {
 }
 
 function createLocalGame(): NetworkTransport {
-  const transport = new LocalTransport(createNewGame('local', Date.now() | 0, settings.character, settings.skin), 'local')
+  return openGame(createNewGame('local', Date.now() | 0, settings.character, settings.skin))
+}
+
+function openGame(state: GameState): NetworkTransport {
+  const transport = new LocalTransport(state, 'local')
   // Solo en la computadora de desarrollo, para revisar la partida.
   if (import.meta.env.DEV) Object.assign(window, { game: transport })
   return transport
