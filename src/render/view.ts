@@ -9,3 +9,8 @@ export function screenToWorldDirection({ x, z }: Vec2): Vec2 {
   const cos = Math.cos(YAW)
   return { x: cos * x + sin * z, z: cos * z - sin * x }
 }
+
+/** Cuánto queda algo hacia la derecha de la pantalla, en metros. */
+export function screenRight(x: number, z: number): number {
+  return Math.cos(YAW) * x - Math.sin(YAW) * z
+}

@@ -1,5 +1,5 @@
 import { registerSW } from 'virtual:pwa-register'
-import { setAmbience } from '../audio/ambience'
+import { setSound } from '../audio/engine'
 import { applyLanguage, t, toggleLanguage } from '../i18n'
 import { settings, updateSettings } from '../settings'
 import { element } from './dom'
@@ -19,7 +19,7 @@ export function setupMenu(onPlay: () => void): { open(): void } {
   }
 
   play.addEventListener('click', () => {
-    setAmbience(settings.sound)
+    setSound(settings.sound)
     play.dataset.text = 'resume'
     menu.hidden = true
     refresh()
@@ -31,7 +31,7 @@ export function setupMenu(onPlay: () => void): { open(): void } {
   })
   sound.addEventListener('click', () => {
     updateSettings({ sound: !settings.sound })
-    setAmbience(settings.sound)
+    setSound(settings.sound)
     refresh()
   })
   fps.addEventListener('click', () => {

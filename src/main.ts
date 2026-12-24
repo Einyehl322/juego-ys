@@ -1,5 +1,6 @@
 import './style.css'
-import { resumeAmbience, suspendAmbience } from './audio/ambience'
+import { resumeSound, suspendSound } from './audio/engine'
+import { GameAudio } from './audio/GameAudio'
 import { t } from './i18n'
 import { ActionInput } from './input/ActionInput'
 import { MoveInput } from './input/MoveInput'
@@ -55,6 +56,7 @@ function startGame(): void {
     if (playing) transport.send({ type: 'shove' })
   })
   setupZoom(element('hud'), (factor) => renderer.zoomBy(factor), () => input.cancelStick())
+  const audio = new GameAudio()
   const hud = createHud()
   const fps = element('fps')
   const hint = element('move-hint')
@@ -110,13 +112,13 @@ function startGame(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       pause()
-      suspendAmbience()
+      suspendSound()
     } else {
-      resumeAmbience()
+      resumeSound()
     }
   })
   // iOS a veces solo reactiva el audio con un toque nuevo.
-  document.addEventListener('pointerup', resumeAmbience)
+  document.addEventListener('pointerup', resumeSound)
 
   const frame = (now: number) => {
     requestAnimationFrame(frame)
@@ -149,6 +151,7 @@ function startGame(): void {
         }
       }
     }
+    audio.update(transport.getView().current, transport.localPlayerId, playing && !portrait.matches, delta)
     renderer.render(transport.getView(), transport.localPlayerId, delta, now / 1000)
 
     frames++
