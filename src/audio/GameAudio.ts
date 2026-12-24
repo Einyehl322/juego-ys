@@ -103,6 +103,8 @@ function play(audio: Audio, out: AudioNode, event: GameEvent, state: Readonly<Ga
     case 'doorClose':
       tone(audio, out, { wave: 'sine', from: 130, to: 70, volume: 0.4, seconds: 0.12 })
       return burst(audio, out, { filter: 'lowpass', frequency: 900, volume: 0.45, seconds: 0.08 })
+    case 'jump':
+      return tone(audio, out, { wave: 'sine', from: 210, to: 430, volume: 0.13, seconds: 0.16 })
     case 'item':
       return burst(audio, out, { filter: 'bandpass', frequency: 1800, volume: 0.16, seconds: 0.07 })
     case 'full':

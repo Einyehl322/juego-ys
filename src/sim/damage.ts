@@ -13,6 +13,7 @@ export function damagePlayer(state: GameState, player: PlayerState, damage: numb
   player.charge = 0
   player.queued = null
   player.action = null
+  player.gesture = null
   player.task = null
   player.asleep = false
   player.openContainer = null

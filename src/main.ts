@@ -15,6 +15,7 @@ import { findInteraction } from './sim/interaction'
 import { ITEMS } from './data/items'
 import { EventReader } from './sim/EventReader'
 import { createNewGame } from './sim/newGame'
+import { TICK_SECONDS } from './sim/time'
 import { canSleep } from './sim/tasks'
 import { element } from './ui/dom'
 import { setupDeath } from './ui/death'
@@ -65,6 +66,8 @@ function startGame(): void {
     transport.send({ type: 'interact', targetId: target.id, action: target.action })
   }, () => {
     if (playing && !inventory.isOpen) transport.send({ type: 'shove' })
+  }, (gesture) => {
+    if (playing && !inventory.isOpen) transport.send({ type: 'gesture', gesture })
   })
   setupZoom(element('hud'), (factor) => renderer.zoomBy(factor), () => input.cancelStick())
   const audio = new GameAudio()
@@ -127,6 +130,11 @@ function startGame(): void {
     learningTimer = window.setTimeout(() => element('hud').classList.remove('learning'), LEARNING_MS)
     death.refresh()
     showHud()
+  }, () => {
+    if (!settings.character) return
+    transport.send({ type: 'look', character: settings.character, skin: settings.skin })
+    // Un solo tick, para verla detrás del menú aunque esté en pausa.
+    transport.update(TICK_SECONDS)
   })
   const pause = () => {
     if (!playing) return
@@ -208,7 +216,7 @@ function startGame(): void {
 }
 
 function createLocalGame(): NetworkTransport {
-  const transport = new LocalTransport(createNewGame('local', Date.now() | 0), 'local')
+  const transport = new LocalTransport(createNewGame('local', Date.now() | 0, settings.character, settings.skin), 'local')
   // Solo en la computadora de desarrollo, para revisar la partida.
   if (import.meta.env.DEV) Object.assign(window, { game: transport })
   return transport

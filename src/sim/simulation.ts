@@ -3,14 +3,16 @@ import { COMBAT } from '../data/combat'
 import { CARRY, TASK_SECONDS } from '../data/items'
 import { SLEEP } from '../data/needs'
 import { NOISE, STEP_LENGTH } from '../data/noise'
+import { NUBI_SKINS } from '../data/nubi'
 import { PLAYER } from '../data/player'
 import { angleDelta } from './angles'
 import { MINUTES_PER_TICK } from './clock'
 import { queueShove, releaseAttack, stepCombat } from './combat'
 import { clamp, resolveCollisions } from './collision'
-import type { ControlCommand, IssuedCommand, ItemCommand, SimpleCommand } from './commands'
+import type { ControlCommand, IssuedCommand, ItemCommand, LookCommand, SimpleCommand } from './commands'
 import { damagePlayer } from './damage'
 import { emit, forgetOldEvents } from './events'
+import { startGesture, stepGesture } from './gestures'
 import { findInteraction } from './interaction'
 import { loadRatio } from './inventory'
 import { canHeal, recoveryOf, stepNeeds } from './needs'
@@ -26,6 +28,8 @@ export function stepSimulation(state: GameState, commands: readonly IssuedComman
     if (!player || player.health <= 0) continue
     if (command.type === 'control') applyControl(player, command)
     else if (command.type === 'shove') queueShove(player)
+    else if (command.type === 'gesture') startGesture(state, player, command.gesture)
+    else if (command.type === 'look') changeLook(player, command)
     else if (command.type === 'interact') interact(state, player, command.targetId, command.action)
     else handleItems(state, player, command)
   }
@@ -38,6 +42,7 @@ export function stepSimulation(state: GameState, commands: readonly IssuedComman
     if (player.health <= 0) continue
     stepTask(state, player)
     stepCombat(state, player)
+    stepGesture(state, player)
     movePlayer(state, player)
     recover(player)
     takeSteps(state, player)
@@ -81,6 +86,12 @@ function interact(state: GameState, player: PlayerState, targetId: string, actio
   const open = target.action === 'open'
   state.doors[target.id]!.open = open
   emit(state, open ? 'doorOpen' : 'doorClose', player.position, NOISE.door, player.id)
+}
+
+function changeLook(player: PlayerState, { character, skin }: LookCommand): void {
+  if (character !== 'rosa' && character !== 'nubi') return
+  player.character = character
+  if (NUBI_SKINS.includes(skin)) player.skin = skin
 }
 
 function handleItems(state: GameState, player: PlayerState, command: ItemCommand | SimpleCommand): void {

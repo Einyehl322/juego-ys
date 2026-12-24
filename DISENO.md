@@ -38,6 +38,11 @@ Los dos son adultos. Nadie en el mundo comenta que Rosa es una gata: es simpleme
 - **Desventajas:** hace más ruido al caminar (+15 %), gasta más comida.
 - **Habilidades iniciales:** Mecánica 2, Carpintería 1, Arma contundente 1.
 
+### Nubi — personaje extra
+- **Aspecto:** gatita 2D de estilo kawaii con 8 skins. Sus dibujos se usan tal cual, sin redibujarlos ni cambiarles el color, aunque sea de noche.
+- **Juego:** mismas ventajas, desventajas y barreta que Rosa: elegirla es cuestión de gusto.
+- **Gestos:** todos los personajes pueden saltar y saludar. El salto no cruza obstáculos y hace ruido al caer.
+
 Ambos se pueden elegir en cualquier modo. Más adelante: creador de personaje con rasgos positivos y negativos por puntos.
 
 ## 3. Cámara y aspecto

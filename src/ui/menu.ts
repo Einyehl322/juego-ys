@@ -2,10 +2,11 @@ import { registerSW } from 'virtual:pwa-register'
 import { setSound } from '../audio/engine'
 import { applyLanguage, t, toggleLanguage } from '../i18n'
 import { settings, updateSettings } from '../settings'
+import { setupCharacters } from './characters'
 import { element } from './dom'
 
 /** Menú de inicio y de pausa: es la misma pantalla. */
-export function setupMenu(onPlay: () => void): { open(): void } {
+export function setupMenu(onPlay: () => void, onLook: () => void): { open(): void } {
   const menu = element('menu')
   const play = element('play')
   const sound = element('sound')
@@ -18,12 +19,19 @@ export function setupMenu(onPlay: () => void): { open(): void } {
     element('fps').hidden = !settings.showFps
   }
 
-  play.addEventListener('click', () => {
-    setSound(settings.sound)
+  const characters = setupCharacters(onLook)
+  element('character').addEventListener('click', () => characters.open())
+  const start = () => {
     play.dataset.text = 'resume'
     menu.hidden = true
     refresh()
     onPlay()
+  }
+  play.addEventListener('click', () => {
+    // En este mismo toque: iOS no deja encender el sonido después.
+    setSound(settings.sound)
+    if (settings.character) start()
+    else characters.open(start)
   })
   element('language').addEventListener('click', () => {
     toggleLanguage()

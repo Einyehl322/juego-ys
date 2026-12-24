@@ -2,6 +2,7 @@ import type { GameState, Vec2 } from './state'
 
 export type GameEventType = 
   | 'step'
+  | 'jump'
   | 'doorOpen'
   | 'doorClose'
   | 'doorBreak'

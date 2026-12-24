@@ -2,16 +2,20 @@ import * as THREE from 'three'
 import { CAMERA } from '../data/camera'
 import { CHARACTERS } from '../data/characters'
 import { ACTIONS, COMBAT } from '../data/combat'
+import type { NubiSkin } from '../data/nubi'
 import { PLAYER } from '../data/player'
 import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
-import type { GameState, PlayerId, PlayerState } from '../sim/state'
+import { jumpHeight } from '../sim/gestures'
+import type { CharacterId, GameState, PlayerId, PlayerState } from '../sim/state'
 import { darkness } from '../sim/clock'
 import { EventReader } from '../sim/EventReader'
 import { playerSees } from '../sim/vision'
 import { PileView } from './PileView'
 import { Ripples } from './Ripples'
-import { createRosaModel, type ActionPose, type CharacterModel } from './rosaModel'
+import type { ActionPose, CharacterModel } from './CharacterModel'
+import { createNubiModel } from './nubiModel'
+import { createRosaModel } from './rosaModel'
 import { SightShade } from './SightShade'
 import { Splatter } from './Splatter'
 import { WorldView } from './WorldView'
@@ -30,6 +34,8 @@ const SHADOW_REACH = 13
 const SUN_DIRECTION = new THREE.Vector3(5, 18, 10).normalize()
 
 interface PlayerView {
+  character: CharacterId
+  setSkin: ((skin: NubiSkin) => void) | undefined
   model: CharacterModel
   stride: number
   effort: number
@@ -105,15 +111,15 @@ export class GameRenderer {
   /** Partida nueva: nada viene de la anterior. */
   reset(): void {
     this.crowd.reset()
-    for (const { model } of this.players.values()) this.scene.remove(model.root)
-    this.players.clear()
+    for (const id of this.players.keys()) this.removePlayer(id)
     this.focusReady = false
   }
 
   render(view: StateView, localPlayerId: PlayerId, deltaSeconds: number, time: number): void {
     for (const [id, player] of Object.entries(view.current.players)) {
       const before = view.previous.players[id] ?? player
-      const visual = this.getPlayerView(id)
+      const visual = this.getPlayerView(player)
+      visual.setSkin?.(player.skin)
       const { root } = visual.model
       root.position.x = THREE.MathUtils.lerp(before.position.x, player.position.x, view.alpha)
       root.position.z = THREE.MathUtils.lerp(before.position.z, player.position.z, view.alpha)
@@ -136,6 +142,11 @@ export class GameRenderer {
         weapon: player.weapon.id,
         charge: Math.min(1, player.charge / COMBAT.chargeTime),
         action: actionPose(before, player, view.alpha),
+        facing: root.rotation.y,
+        jump: jumpNow(before, player, view.alpha),
+        waving: player.gesture?.kind === 'wave',
+        asleep: player.asleep,
+        busy: player.task !== null,
         time,
       })
 
@@ -182,11 +193,24 @@ export class GameRenderer {
     this.fog.color.copy(this.sky)
   }
 
-  private getPlayerView(id: PlayerId): PlayerView {
+  private removePlayer(id: PlayerId): void {
+    const view = this.players.get(id)
+    if (!view) return
+    this.scene.remove(view.model.root)
+    view.model.dispose?.()
+    this.players.delete(id)
+  }
+
+  private getPlayerView({ id, character }: PlayerState): PlayerView {
     let view = this.players.get(id)
+    if (view && view.character !== character) {
+      this.removePlayer(id)
+      view = undefined
+    }
     if (!view) {
+      const nubi = character === 'nubi' ? createNubiModel() : undefined
       // Bruno tendrá su modelo en la fase 4, cuando se pueda elegir.
-      view = { model: createRosaModel(), stride: 0, effort: 0, crouch: 0, flinch: 0, fall: 0 }
+      view = { character, setSkin: nubi?.setSkin, model: nubi ?? createRosaModel(), stride: 0, effort: 0, crouch: 0, flinch: 0, fall: 0 }
       this.players.set(id, view)
       this.scene.add(view.model.root)
     }
@@ -232,6 +256,11 @@ export class GameRenderer {
     this.camera.right = halfHeight * this.aspect
     this.camera.updateProjectionMatrix()
   }
+}
+
+function jumpNow(before: PlayerState, now: PlayerState, alpha: number): number {
+  const height = ({ gesture }: PlayerState) => (gesture?.kind === 'jump' ? jumpHeight(gesture.elapsed) : 0)
+  return THREE.MathUtils.lerp(height(before), height(now), alpha)
 }
 
 /** Avance de la acción entre dos ticks, para que el golpe sea fluido. */

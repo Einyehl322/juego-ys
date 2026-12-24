@@ -1,3 +1,4 @@
+import type { GestureKind, NubiSkin } from '../data/nubi'
 import type { InteractionAction } from './interaction'
 import type { PlayerId, Vec2 } from './state'
 
@@ -22,6 +23,18 @@ export interface ShoveCommand {
   type: 'shove'
 }
 
+export interface GestureCommand {
+  type: 'gesture'
+  gesture: GestureKind
+}
+
+/** Cambiar de personaje o de skin desde el menú. */
+export interface LookCommand {
+  type: 'look'
+  character: 'rosa' | 'nubi'
+  skin: NubiSkin
+}
+
 /** Lo que se hace con un objeto desde la mochila. */
 export interface ItemCommand {
   type: 'item'
@@ -35,7 +48,7 @@ export interface SimpleCommand {
 }
 
 /** Lo único que un jugador puede enviar a la simulación. */
-export type PlayerCommand = ControlCommand | InteractCommand | ShoveCommand | ItemCommand | SimpleCommand
+export type PlayerCommand = ControlCommand | InteractCommand | ShoveCommand | ItemCommand | SimpleCommand | GestureCommand | LookCommand
 
 /** El remitente lo pone la red, no el jugador: así nadie mueve al otro. */
 export interface IssuedCommand {

@@ -3,6 +3,7 @@ import { WEAPONS, type ActionKind, type WeaponId } from '../data/combat'
 import type { ItemId } from '../data/items'
 import { MAP } from '../data/map'
 import { NEEDS } from '../data/needs'
+import type { GestureKind, NubiSkin } from '../data/nubi'
 import { PLAYER } from '../data/player'
 import { DOOR_HEALTH } from '../data/zombies'
 import { START_MINUTE } from './clock'
@@ -11,7 +12,7 @@ import { GAME_MAP } from './map'
 
 /** Todo el estado del juego. Solo datos: debe poder convertirse a JSON. */
 export type PlayerId = string
-export type CharacterId = 'rosa' | 'bruno'
+export type CharacterId = 'rosa' | 'bruno' | 'nubi'
 
 export interface Vec2 {
   /** Oeste-este, en metros. */
@@ -23,6 +24,8 @@ export interface Vec2 {
 export interface PlayerState {
   id: PlayerId
   character: CharacterId
+  /** Colores de Nubi; los demás personajes no lo usan. */
+  skin: NubiSkin
   position: Vec2
   velocity: Vec2
   /** Hacia dónde mira, en radianes. 0 apunta a +z. */
@@ -44,6 +47,8 @@ export interface PlayerState {
   /** Lo pedido mientras terminaba otra acción. */
   queued: { kind: 'swing' | 'shove'; power: number } | null
   action: ActionState | null
+  /** Salto o saludo en curso. */
+  gesture: { kind: GestureKind; elapsed: number } | null
   weapon: { id: WeaponId; uses: number }
   kills: number
   /** De 0 (bien) a 100. */
@@ -171,11 +176,12 @@ export interface GameState {
   nextEventId: number
 }
 
-export function createPlayer(id: PlayerId, character: CharacterId): PlayerState {
+export function createPlayer(id: PlayerId, character: CharacterId, skin: NubiSkin = 'original'): PlayerState {
   const { weapon } = CHARACTERS[character]
   return {
     id,
     character,
+    skin,
     position: { ...MAP.spawn },
     velocity: { x: 0, z: 0 },
     facing: Math.PI / 4,
@@ -191,6 +197,7 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     charge: 0,
     queued: null,
     action: null,
+    gesture: null,
     weapon: { id: weapon, uses: WEAPONS[weapon].uses },
     kills: 0,
     ...NEEDS.start,

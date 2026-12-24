@@ -1,7 +1,13 @@
+import { NUBI_SKINS, type NubiSkin } from './data/nubi'
+
 export interface Settings {
   language: 'es' | 'en'
   sound: boolean
   showFps: boolean
+  /** Sin elegir todavía: se pregunta antes de la primera partida. */
+  character: 'rosa' | 'nubi' | undefined
+  /** Id de la skin de Nubi, no su nombre visible. */
+  skin: NubiSkin
 }
 
 const STORAGE_KEY = 'puerto-ceniza.settings'
@@ -28,5 +34,7 @@ function load(): Settings {
     language: saved.language === 'en' ? 'en' : 'es',
     sound: saved.sound !== false,
     showFps: saved.showFps === true,
+    character: saved.character === 'rosa' || saved.character === 'nubi' ? saved.character : undefined,
+    skin: NUBI_SKINS.find((skin) => skin === saved.skin) ?? 'original',
   }
 }

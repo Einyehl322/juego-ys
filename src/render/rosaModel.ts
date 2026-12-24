@@ -1,36 +1,5 @@
 import * as THREE from 'three'
-import type { WeaponId } from '../data/combat'
-
-/** Lo que el render necesita de un personaje; un modelo final dará lo mismo. */
-export interface CharacterModel {
-  root: THREE.Group
-  animate(pose: CharacterPose): void
-}
-
-export interface CharacterPose {
-  /** Avance del paso, en radianes. */
-  stride: number
-  /** 0 quieto, 1 corriendo a fondo. */
-  effort: number
-  /** 0 de pie, 1 agachado. */
-  crouch: number
-  /** Segundos, para la respiración y la cola. */
-  time: number
-  /** 0 a 1: cuánto se ha cargado el golpe. */
-  charge: number
-  action: ActionPose | undefined
-  weapon: WeaponId
-  /** 0 a 1: encogida por un golpe recibido. */
-  flinch: number
-  /** 0 de pie, 1 tendida en el suelo. */
-  fall: number
-}
-
-export interface ActionPose {
-  kind: 'swing' | 'shove' | 'finish'
-  /** 0 a 1 antes del golpe; 1 a 2 después. */
-  progress: number
-}
+import type { CharacterModel } from './CharacterModel'
 
 const THIGH = 0.38
 const SHIN = 0.44
@@ -165,7 +134,7 @@ export function createRosaModel(): CharacterModel {
 
   return {
     root,
-    animate({ stride, effort, crouch, time, charge, action, weapon, flinch, fall }) {
+    animate({ stride, effort, crouch, time, charge, action, weapon, flinch, fall, jump, waving }) {
       const moving = Math.min(1, effort * 5)
       const swing = Math.sin(stride) * (0.3 + 0.55 * effort) * moving * (1 - 0.35 * crouch)
       const thighBend = 0.95 * crouch
@@ -212,9 +181,19 @@ export function createRosaModel(): CharacterModel {
           body.rotation.x += (kind === 'finish' ? 0.65 : 0.22) * drop
         }
       }
+      if (waving) {
+        arms[1]!.rotation.x = -2.8
+        arms[1]!.rotation.z = 0.35 + Math.sin(time * 11) * 0.3
+      } else {
+        arms[1]!.rotation.z = 0.12
+      }
+      if (jump > 0) for (const { hip, knee } of legs) {
+        hip.rotation.x = -0.7
+        knee.rotation.x = 1.1
+      }
       body.rotation.x -= flinch * 0.4
       root.rotation.x = -fall * (Math.PI / 2 - 0.05)
-      root.position.y = fall * 0.14
+      root.position.y = fall * 0.14 + jump
       if (fall > 0) {
         arms[0]!.rotation.x = -0.4 * fall
         arms[1]!.rotation.x = -0.9 * fall

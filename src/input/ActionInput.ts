@@ -1,3 +1,4 @@
+import type { GestureKind } from '../data/nubi'
 import { element } from '../ui/dom'
 
 /** Botones de la derecha y sus teclas. */
@@ -13,7 +14,7 @@ export class ActionInput {
   private readonly run = element('run')
   private readonly crouch = element('crouch')
 
-  constructor(onInteract: () => void, onShove: () => void) {
+  constructor(onInteract: () => void, onShove: () => void, onGesture: (kind: GestureKind) => void) {
     // Correr: mientras se mantiene. Agacharse: un toque sí, otro no.
     this.run.addEventListener('pointerdown', (event) => {
       this.run.setPointerCapture(event.pointerId)
@@ -33,6 +34,8 @@ export class ActionInput {
       this.attack.addEventListener(type, () => this.setAttack(false))
     }
     element('shove').addEventListener('pointerdown', onShove)
+    element('jump').addEventListener('pointerdown', () => onGesture('jump'))
+    element('wave').addEventListener('pointerdown', () => onGesture('wave'))
 
     window.addEventListener('keydown', (event) => {
       if (event.repeat) return
@@ -43,6 +46,8 @@ export class ActionInput {
       if (event.code === 'KeyC') this.setCrouch(!this.crouching)
       if (event.code === 'KeyE') onInteract()
       if (event.code === 'KeyF') onShove()
+      if (event.code === 'KeyJ') onGesture('jump')
+      if (event.code === 'KeyH') onGesture('wave')
       if (event.code === 'Space') {
         this.attackKey = true
         this.attackTapped = true

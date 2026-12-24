@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "size": {
+      "w": 2048,
+      "h": 1024
+    },
+    "scale": "1",
+    "skins": {
+      "original": {
+        "nombre": "Original",
+        "imagen": "original.png"
+      },
+      "menta": {
+        "nombre": "Menta con chocolate",
+        "imagen": "menta.png"
+      },
+      "durazno": {
+        "nombre": "Durazno",
+        "imagen": "durazno.png"
+      },
+      "galaxia": {
+        "nombre": "Galaxia",
+        "imagen": "galaxia.png"
+      },
+      "caramelo": {
+        "nombre": "Caramelo",
+        "imagen": "caramelo.png"
+      },
+      "algodon": {
+        "nombre": "Algodón de azúcar",
+        "imagen": "algodon.png"
+      },
+      "abejita": {
+        "nombre": "Abejita",
+        "imagen": "abejita.png"
+      },
+      "reina": {
+        "nombre": "Reina",
+        "imagen": "reina.png"
+      }
+    }
+  },
+  "frames": {
+    "01-normal": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "02-saludo": {
+      "frame": {
+        "x": 512,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "03-salto": {
+      "frame": {
+        "x": 1024,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "04-correr": {
+      "frame": {
+        "x": 1536,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "05-dormida": {
+      "frame": {
+        "x": 0,
+        "y": 512,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "06-triste": {
+      "frame": {
+        "x": 512,
+        "y": 512,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "07-maga": {
+      "frame": {
+        "x": 1024,
+        "y": 512,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "08-exploradora": {
+      "frame": {
+        "x": 1536,
+        "y": 512,
+        "w": 512,
+        "h": 512
+      }
+    }
+  }
+}
