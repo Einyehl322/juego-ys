@@ -10,7 +10,7 @@ import { TICKS_PER_SECOND } from '../src/sim/time'
 const newGame = () => createGameState([createPlayer('p1', 'rosa'), createPlayer('p2', 'bruno')])
 const control = (x: number, z: number, extra: Partial<ControlCommand> = {}, playerId = 'p1'): IssuedCommand => ({
   playerId,
-  command: { type: 'control', direction: { x, z }, run: false, crouch: false, ...extra },
+  command: { type: 'control', direction: { x, z }, run: false, crouch: false, attack: false, ...extra },
 })
 
 function run(state: GameState, commands: IssuedCommand[] = [], ticks = TICKS_PER_SECOND) {

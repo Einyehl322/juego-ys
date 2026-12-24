@@ -15,6 +15,20 @@ export interface CharacterPose {
   crouch: number
   /** Segundos, para la respiración y la cola. */
   time: number
+  /** 0 a 1: cuánto se ha cargado el golpe. */
+  charge: number
+  action: ActionPose | undefined
+  armed: boolean
+  /** 0 a 1: encogida por un golpe recibido. */
+  flinch: number
+  /** 0 de pie, 1 tendida en el suelo. */
+  fall: number
+}
+
+export interface ActionPose {
+  kind: 'swing' | 'shove' | 'finish'
+  /** 0 a 1 antes del golpe; 1 a 2 después. */
+  progress: number
 }
 
 const THIGH = 0.38
@@ -38,6 +52,7 @@ const COLORS = {
 /** Rosa provisional, hecha con formas simples. Mide 1,72 m y mira a +z. */
 export function createRosaModel(): CharacterModel {
   const root = new THREE.Group()
+  root.rotation.order = 'YXZ'
   const materials = new Map<number, THREE.MeshLambertMaterial>()
 
   function add(
@@ -84,9 +99,6 @@ export function createRosaModel(): CharacterModel {
   add(body, new THREE.ConeGeometry(0.1, 0.18, 4), COLORS.scarf, [0, 0.43, 0.13], [Math.PI, 0, 0]).scale.z = 0.4
   add(body, new THREE.BoxGeometry(0.31, 0.38, 0.17), COLORS.backpack, [0, 0.28, -0.22])
   add(body, new THREE.BoxGeometry(0.22, 0.14, 0.06), COLORS.jacket, [0, 0.2, -0.32])
-  // Barreta sujeta a la mochila
-  add(body, new THREE.CylinderGeometry(0.016, 0.016, 0.66, 5), COLORS.metal, [0.19, 0.3, -0.23], [0, 0, -0.12])
-  add(body, new THREE.CylinderGeometry(0.016, 0.016, 0.1, 5), COLORS.metal, [0.26, 0.62, -0.23], [0, 0, 1.1])
 
   const arms = [-1, 1].map((side) => {
     const shoulder = pivot(body, side * 0.235, 0.45, 0)
@@ -95,6 +107,12 @@ export function createRosaModel(): CharacterModel {
     add(shoulder, new THREE.IcosahedronGeometry(0.06, 1), COLORS.fur, [0, -0.47, 0])
     return shoulder
   })
+
+  // Barreta en la mano derecha
+  const crowbar = pivot(arms[0]!, 0, -0.47, 0)
+  crowbar.rotation.x = 0.5
+  add(crowbar, new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6), COLORS.metal, [0, 0, 0.26], [Math.PI / 2, 0, 0])
+  add(crowbar, new THREE.CylinderGeometry(0.02, 0.014, 0.12, 6), COLORS.metal, [0, 0.045, 0.62], [0.4, 0, 0])
 
   const head = pivot(body, 0, 0.71, 0.01)
   add(head, new THREE.IcosahedronGeometry(0.165, 2), COLORS.fur, [0, 0, 0]).scale.set(1.05, 0.98, 0.95)
@@ -128,7 +146,7 @@ export function createRosaModel(): CharacterModel {
 
   return {
     root,
-    animate({ stride, effort, crouch, time }) {
+    animate({ stride, effort, crouch, time, charge, action, armed, flinch, fall }) {
       const moving = Math.min(1, effort * 5)
       const swing = Math.sin(stride) * (0.3 + 0.55 * effort) * moving * (1 - 0.35 * crouch)
       const thighBend = 0.95 * crouch
@@ -149,6 +167,40 @@ export function createRosaModel(): CharacterModel {
       head.rotation.x = -effort * 0.14 - crouch * 0.4
       arms[0]!.rotation.x = -swing * 0.9 - crouch * 0.6
       arms[1]!.rotation.x = swing * 0.9 - crouch * 0.6
+
+      crowbar.visible = armed
+      if (charge > 0) {
+        arms[0]!.rotation.x = THREE.MathUtils.lerp(-0.8, -2.7, charge)
+        body.rotation.y = -0.45 * charge
+      } else {
+        body.rotation.y = 0
+      }
+      if (action) {
+        const { kind, progress } = action
+        const windup = Math.min(1, progress)
+        const follow = Math.max(0, progress - 1)
+        if (kind === 'shove') {
+          const reach = progress < 1 ? windup : 1 - follow
+          arms[0]!.rotation.x = arms[1]!.rotation.x = -0.6 - 0.95 * reach
+          body.rotation.x += 0.28 * reach
+        } else {
+          // Sube el arma y la descarga de golpe.
+          const drop = Math.min(1, follow * 4)
+          const from = progress < 1 ? -1.2 - 1.6 * windup : -2.8 + 2.3 * drop
+          arms[0]!.rotation.x = from
+          if (kind === 'finish') arms[1]!.rotation.x = from
+          body.rotation.y = kind === 'finish' ? 0 : -0.5 * windup + drop * 0.85
+          body.rotation.x += (kind === 'finish' ? 0.65 : 0.22) * drop
+        }
+      }
+      body.rotation.x -= flinch * 0.4
+      root.rotation.x = -fall * (Math.PI / 2 - 0.05)
+      root.position.y = fall * 0.14
+      if (fall > 0) {
+        arms[0]!.rotation.x = -0.4 * fall
+        arms[1]!.rotation.x = -0.9 * fall
+      }
+
       tail.position.y = hipHeight + 0.04
       tail.rotation.y = Math.sin(time * 1.3) * 0.25 + swing * 0.3
       tail.rotation.x = effort * 0.35

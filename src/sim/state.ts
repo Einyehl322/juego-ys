@@ -1,3 +1,5 @@
+import { CHARACTERS } from '../data/characters'
+import { WEAPONS, type ActionKind, type WeaponId } from '../data/combat'
 import { MAP } from '../data/map'
 import { PLAYER } from '../data/player'
 import { DOOR_HEALTH } from '../data/zombies'
@@ -29,6 +31,27 @@ export interface PlayerState {
   /** Metros recorridos desde el último paso. */
   stepDistance: number
   health: number
+  /** Segundos desde el último golpe recibido. */
+  sinceHurt: number
+  energy: number
+  exhausted: boolean
+  attackHeld: boolean
+  /** Segundos que lleva cargando el golpe. */
+  charge: number
+  /** Lo pedido mientras terminaba otra acción. */
+  queued: { kind: 'swing' | 'shove'; power: number } | null
+  action: ActionState | null
+  weapon: { id: WeaponId; uses: number }
+  kills: number
+}
+
+export interface ActionState {
+  kind: ActionKind
+  /** Carga del golpe, de 0 a 1. */
+  power: number
+  elapsed: number
+  tired: boolean
+  speed: number
 }
 
 export type ZombieMode =
@@ -89,6 +112,7 @@ export interface GameState {
 }
 
 export function createPlayer(id: PlayerId, character: CharacterId): PlayerState {
+  const { weapon } = CHARACTERS[character]
   return {
     id,
     character,
@@ -100,11 +124,21 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     crouching: false,
     stepDistance: 0,
     health: PLAYER.health,
+    sinceHurt: 0,
+    energy: PLAYER.energy,
+    exhausted: false,
+    attackHeld: false,
+    charge: 0,
+    queued: null,
+    action: null,
+    weapon: { id: weapon, uses: WEAPONS[weapon].uses },
+    kills: 0,
   }
 }
 
 export function hurtPlayer(player: PlayerState, damage: number): void {
   player.health = Math.max(0, player.health - damage)
+  player.sinceHurt = 0
 }
 
 export function createGameState(players: PlayerState[], seed = 1): GameState {

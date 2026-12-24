@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { CAMERA } from '../data/camera'
+import { ACTIONS, COMBAT } from '../data/combat'
 import { PLAYER } from '../data/player'
 import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
-import type { GameState, PlayerId } from '../sim/state'
+import type { GameState, PlayerId, PlayerState } from '../sim/state'
 import { EventReader } from '../sim/EventReader'
 import { playerSees } from '../sim/vision'
 import { Ripples } from './Ripples'
-import { createRosaModel, type CharacterModel } from './rosaModel'
+import { createRosaModel, type ActionPose, type CharacterModel } from './rosaModel'
 import { SightShade } from './SightShade'
 import { WorldView } from './WorldView'
 import { ZombieCrowd } from './ZombieCrowd'
@@ -27,6 +28,8 @@ interface PlayerView {
   stride: number
   effort: number
   crouch: number
+  flinch: number
+  fall: number
 }
 
 /** Dibuja el estado. Nunca lo modifica. */
@@ -102,7 +105,20 @@ export class GameRenderer {
       visual.crouch = THREE.MathUtils.damp(visual.crouch, player.crouching ? 1 : 0, 12, deltaSeconds)
       // Al correr, los pasos son más largos.
       visual.stride += speed * (4.8 - 2.2 * visual.effort) * deltaSeconds
-      visual.model.animate({ stride: visual.stride, effort: visual.effort, crouch: visual.crouch, time })
+      const hurt = player.sinceHurt < 0.3 && player.health < PLAYER.health
+      visual.flinch = THREE.MathUtils.damp(visual.flinch, hurt ? 1 : 0, 16, deltaSeconds)
+      visual.fall = THREE.MathUtils.damp(visual.fall, player.health <= 0 ? 1 : 0, 6, deltaSeconds)
+      visual.model.animate({
+        stride: visual.stride,
+        effort: visual.effort,
+        crouch: visual.crouch,
+        flinch: visual.flinch,
+        fall: visual.fall,
+        armed: player.weapon.id !== 'fists',
+        charge: Math.min(1, player.charge / COMBAT.chargeTime),
+        action: actionPose(before, player, view.alpha),
+        time,
+      })
 
       if (id === localPlayerId) {
         this.shade.update(view.current, root.position, root.rotation.y)
@@ -131,7 +147,7 @@ export class GameRenderer {
     let view = this.players.get(id)
     if (!view) {
       // Bruno tendrá su modelo en la fase 4, cuando se pueda elegir.
-      view = { model: createRosaModel(), stride: 0, effort: 0, crouch: 0 }
+      view = { model: createRosaModel(), stride: 0, effort: 0, crouch: 0, flinch: 0, fall: 0 }
       this.players.set(id, view)
       this.scene.add(view.model.root)
     }
@@ -177,4 +193,15 @@ export class GameRenderer {
     this.camera.right = halfHeight * this.aspect
     this.camera.updateProjectionMatrix()
   }
+}
+
+/** Avance de la acción entre dos ticks, para que el golpe sea fluido. */
+function actionPose(before: PlayerState, now: PlayerState, alpha: number): ActionPose | undefined {
+  if (!now.action) return undefined
+  const { kind, elapsed } = now.action
+  const { at, total } = ACTIONS[kind]
+  const sameAction = before.action?.kind === kind && before.action.elapsed <= elapsed
+  const start = sameAction ? before.action!.elapsed : 0
+  const seconds = start + (elapsed - start) * alpha
+  return { kind, progress: seconds < at ? seconds / at : 1 + (seconds - at) / (total - at) }
 }

@@ -9,6 +9,11 @@ export type GameEventType =
   | 'groan'
   | 'alert'
   | 'hurt'
+  | 'swing'
+  | 'shove'
+  | 'hit'
+  | 'kill'
+  | 'weaponBreak'
 
 /** Algo que acaba de pasar: lo oyen los zombies, el sonido y los efectos. */
 export interface GameEvent {

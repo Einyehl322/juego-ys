@@ -44,6 +44,8 @@ function startGame(): void {
   const actions = new ActionInput(() => {
     const target = currentTarget()
     if (playing && target) transport.send({ type: 'interact', targetId: target.id, action: target.action })
+  }, () => {
+    if (playing) transport.send({ type: 'shove' })
   })
   setupZoom(element('hud'), (factor) => renderer.zoomBy(factor), () => input.cancelStick())
   const hud = createHud()
@@ -53,7 +55,7 @@ function startGame(): void {
 
   let playing = false
   let lastFrame = performance.now()
-  let sent: ControlCommand = { type: 'control', direction: { x: 0, z: 0 }, run: false, crouch: false }
+  let sent: ControlCommand = { type: 'control', direction: { x: 0, z: 0 }, run: false, crouch: false, attack: false }
   let frames = 0
   let framesSince = lastFrame
 
@@ -123,6 +125,10 @@ function startGame(): void {
 
 function sameControl(a: ControlCommand, b: ControlCommand): boolean {
   return (
-    a.direction.x === b.direction.x && a.direction.z === b.direction.z && a.run === b.run && a.crouch === b.crouch
+    a.direction.x === b.direction.x &&
+    a.direction.z === b.direction.z &&
+    a.run === b.run &&
+    a.crouch === b.crouch &&
+    a.attack === b.attack
   )
 }

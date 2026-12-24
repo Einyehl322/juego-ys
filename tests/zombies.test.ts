@@ -37,7 +37,7 @@ describe('zombies', () => {
     seconds(state, 3)
     expect(zombie.mode).toBe('idle')
     stepSimulation(state, [
-      { playerId: 'p1', command: { type: 'control', direction: { x: 0, z: 1 }, run: true, crouch: false } },
+      { playerId: 'p1', command: { type: 'control', direction: { x: 0, z: 1 }, run: true, crouch: false, attack: false } },
     ])
     seconds(state, 1)
     expect(['investigate', 'chase']).toContain(zombie.mode)

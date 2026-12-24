@@ -11,6 +11,15 @@ export const PLAYER = {
   turnSpeed: 10,
   radius: 0.3,
   health: 100,
+  /** Se cura despacio si pasa un rato sin recibir golpes. */
+  healDelay: 10,
+  healPerSecond: 0.5,
+  energy: 100,
+  runEnergy: 9,
+  restEnergy: 13,
+  moveEnergy: 7,
+  /** Al agotarse, no puede correr hasta recuperar esto. */
+  exhaustedUntil: 30,
   /** Distancia máxima al centro de una puerta para usarla. */
   reach: 1.5,
 } as const

@@ -42,7 +42,7 @@ describe('ruido', () => {
   const loudestStep = (run: boolean, crouch: boolean, character: CharacterId = 'rosa') => {
     const state = newGame(character)
     for (let i = 0; i < 20; i++) {
-      const command = { type: 'control' as const, direction: { x: 1, z: 0 }, run, crouch }
+      const command = { type: 'control' as const, direction: { x: 1, z: 0 }, run, crouch, attack: false }
       stepSimulation(state, i === 0 ? [{ playerId: 'p1', command }] : [])
     }
     return Math.max(...state.events.filter((e) => e.type === 'step').map((e) => e.radius))
@@ -64,7 +64,7 @@ describe('ruido', () => {
 
   it('los sucesos viejos se olvidan', () => {
     const state = newGame()
-    const command = { type: 'control' as const, direction: { x: 1, z: 0 }, run: true, crouch: false }
+    const command = { type: 'control' as const, direction: { x: 1, z: 0 }, run: true, crouch: false, attack: false }
     stepSimulation(state, [{ playerId: 'p1', command }])
     for (let i = 0; i < 300; i++) stepSimulation(state, [])
     expect(state.events.length).toBeLessThan(20)

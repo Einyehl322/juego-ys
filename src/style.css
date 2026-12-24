@@ -263,26 +263,42 @@ h1 {
   touch-action: none;
 }
 
+#attack {
+  right: 14px;
+  bottom: 16px;
+  width: 92px;
+  height: 92px;
+  font-weight: 700;
+}
+
+#shove {
+  right: 22px;
+  bottom: 120px;
+  width: 72px;
+  height: 72px;
+  font-size: 13px;
+}
+
 #run {
-  right: 20px;
-  bottom: 22px;
-  width: 84px;
-  height: 84px;
+  right: 118px;
+  bottom: 12px;
+  width: 76px;
+  height: 76px;
 }
 
 #crouch {
-  right: 118px;
-  bottom: 16px;
-  width: 72px;
-  height: 72px;
-  font-size: 13px !important;
+  right: 206px;
+  bottom: 12px;
+  width: 64px;
+  height: 64px;
+  font-size: 12px;
 }
 
 #interact {
-  right: 104px;
-  bottom: 102px;
-  width: 80px;
-  height: 80px;
+  right: 106px;
+  bottom: 100px;
+  width: 78px;
+  height: 78px;
   border-color: var(--rosa) !important;
   background: rgb(224 160 178 / 0.92) !important;
   color: #2a171d !important;
