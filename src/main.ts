@@ -206,10 +206,17 @@ function startGame(): void {
     if (event.code === 'Escape') pause()
     if (event.code === 'KeyI' && !event.repeat) toggleBag()
   })
-  portrait.addEventListener('change', () => {
+  // Solo se juega en horizontal. iOS no deja fijar la orientación desde una web:
+  // en vertical se pausa y se guarda, y el aviso tapa todo.
+  const checkOrientation = () => {
+    if (!portrait.matches) return
+    pause()
     input.reset()
     actions.reset()
-  })
+    // Las hojas abiertas se dibujan por encima de cualquier aviso.
+    for (const sheet of document.querySelectorAll('dialog')) sheet.close()
+  }
+  portrait.addEventListener('change', checkOrientation)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       pause()

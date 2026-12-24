@@ -13,6 +13,7 @@ export const es = {
   downloaded: '✓ Descargado: funciona sin internet',
   update: 'Hay una versión nueva. Actualizar',
   rotate: 'Gira el teléfono',
+  rotateHelp: 'AFTERDUSK solo se juega en horizontal. Si la pantalla no gira, abre el Centro de control y desactiva el bloqueo de orientación.',
   moveHintTouch: 'Mueve el círculo: suave caminas, a fondo trotas',
   moveHintKeys: 'W A S D: moverse · Mayús: correr · C: agacharse · E: usar · Espacio: atacar · F: empujar · I: mochila · J: saltar · H: saludar',
   run: 'Correr',

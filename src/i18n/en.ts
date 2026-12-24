@@ -16,6 +16,7 @@ export const en: Record<TextKey, string> = {
   downloaded: '✓ Downloaded: works offline',
   update: 'New version available. Update',
   rotate: 'Rotate your phone',
+  rotateHelp: 'AFTERDUSK is landscape only. If the screen doesn’t rotate, open Control Center and turn off the orientation lock.',
   moveHintTouch: 'Move the circle: gently to walk, all the way to jog',
   moveHintKeys: 'W A S D: move · Shift: run · C: crouch · E: use · Space: attack · F: shove · I: backpack · J: jump · H: wave',
   run: 'Run',
