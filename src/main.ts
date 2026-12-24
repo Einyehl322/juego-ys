@@ -20,6 +20,7 @@ import { createHud } from './ui/hud'
 import { setupMenu } from './ui/menu'
 
 const DEATH_PAUSE_MS = 1800
+const LEARNING_MS = 9000
 const NO_CONTROL: ControlCommand = {
   type: 'control',
   direction: { x: 0, z: 0 },
@@ -66,6 +67,7 @@ function startGame(): void {
   /** Hora en la que murió el jugador, para esperar antes del resumen. */
   let diedAt: number | undefined
   let summary = false
+  let learningTimer = 0
   let lastFrame = performance.now()
   let sent = NO_CONTROL
   let frames = 0
@@ -89,6 +91,9 @@ function startGame(): void {
   })
   const menu = setupMenu(() => {
     playing = true
+    element('hud').classList.add('learning')
+    clearTimeout(learningTimer)
+    learningTimer = window.setTimeout(() => element('hud').classList.remove('learning'), LEARNING_MS)
     death.refresh()
     showHud()
   })
@@ -138,7 +143,7 @@ function startGame(): void {
       }
       transport.update(delta)
       const player = transport.getView().current.players[transport.localPlayerId]
-      if (player) hud.update(currentTarget(), player)
+      if (player) hud.update(currentTarget(), player, transport.getView().current)
       if (player && player.health <= 0) {
         if (diedAt === undefined) {
           diedAt = now

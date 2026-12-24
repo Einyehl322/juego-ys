@@ -35,6 +35,7 @@ export const en: Record<TextKey, string> = {
   pharmacy: 'Pharmacy',
   healthLabel: 'Health',
   energyLabel: 'Energy',
+  noiseLabel: 'Noise you make',
   exhausted: 'Out of breath: rest a moment',
   weaponWorn: 'The crowbar is about to break',
   weaponBroken: 'The crowbar broke. You only have your fists',

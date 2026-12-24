@@ -32,6 +32,7 @@ export const es = {
   pharmacy: 'Farmacia',
   healthLabel: 'Vida',
   energyLabel: 'Energía',
+  noiseLabel: 'Ruido que haces',
   exhausted: 'Sin aliento: descansa un momento',
   weaponWorn: 'La barreta está por romperse',
   weaponBroken: 'Se rompió la barreta. Te quedan los puños',

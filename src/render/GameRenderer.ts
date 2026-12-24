@@ -152,7 +152,7 @@ export class GameRenderer {
       if (!viewer) continue
       // Al correr se ve hasta dónde llega tu propio ruido.
       if (event.type === 'step' && event.source === localPlayerId && viewer.running) {
-        this.ripples.add(event, event.radius, 0xe4e6df, 0.13)
+        this.ripples.add(event, event.radius, 0xe4e6df, 0.35)
       }
       if (!(event.source in state.zombies)) continue
       const distance = Math.hypot(event.x - viewer.position.x, event.z - viewer.position.z)

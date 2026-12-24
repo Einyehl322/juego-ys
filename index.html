@@ -42,15 +42,33 @@
           </svg>
           <div class="bar"><i></i></div>
         </div>
+        <div class="vital" id="noise" role="img" data-level="0">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.6" />
+            <path d="M9 8.5a5 5 0 0 1 0 7" />
+            <path d="M12.5 6a8.5 8.5 0 0 1 0 12" />
+            <path d="M16 3.5a12 12 0 0 1 0 17" />
+          </svg>
+        </div>
       </div>
       <p id="notice" role="status"></p>
       <p id="place" role="status"></p>
       <div id="actions">
-        <button id="interact" type="button" hidden></button>
-        <button id="crouch" type="button" aria-pressed="false" data-text="crouch"></button>
-        <button id="shove" type="button" data-text="shove"></button>
-        <button id="attack" type="button" data-text="attack"></button>
-        <button id="run" type="button" data-text="run"></button>
+        <button id="interact" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3h12v18M3.5 21h17" /><path d="M14.5 11.5v1.5" /></svg>
+        </button>
+        <button id="crouch" type="button" data-label="crouch" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="7.5" r="2" /><path d="M13.5 11 7.5 14l6 2.5L11 21M13.5 11l2.5 4h3" /></svg>
+        </button>
+        <button id="shove" type="button" data-label="shove">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11M11 7.5l4.5 4.5-4.5 4.5M20 5v14" /></svg>
+        </button>
+        <button id="attack" type="button" data-label="attack">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 16.5 7.5c1.6-1.6.8-3.2-.9-3.7M16.5 7.5c1.1-1.1 2.6-.6 3.5.9" /></svg>
+        </button>
+        <button id="run" type="button" data-label="run">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="2" /><path d="M13 8.5 10.5 13.5l3.5 3-1 4.5M10.5 13.5 8.5 17l-4 .5M13 8.5 8.5 9l-2 3M13 8.5l2.5 3.5h3" /></svg>
+        </button>
       </div>
       <button id="pause" type="button" data-label="pause"><i></i><i></i></button>
     </div>

@@ -1,9 +1,11 @@
+import { NOISE } from '../data/noise'
 import { PLAYER } from '../data/player'
 import { t } from '../i18n'
 import type { TextKey } from '../i18n/es'
 import type { Interaction } from '../sim/interaction'
 import { contains, GAME_MAP } from '../sim/map'
-import type { PlayerState } from '../sim/state'
+import type { GameState, PlayerState } from '../sim/state'
+import { TICKS_PER_SECOND } from '../sim/time'
 import { element } from './dom'
 
 const PLACE_SECONDS = 2.5
@@ -12,7 +14,7 @@ const WORN_USES = 15
 const LOW_HEALTH = 35
 
 /** Vida, energía, avisos, botón de usar y nombre del lugar. */
-export function createHud(): { update(target: Interaction | undefined, player: PlayerState): void; reset(): void } {
+export function createHud(): { update(target: Interaction | undefined, player: PlayerState, state: Readonly<GameState>): void; reset(): void } {
   const interact = element('interact')
   const place = element('place')
   let currentBuilding: string | undefined
@@ -21,6 +23,7 @@ export function createHud(): { update(target: Interaction | undefined, player: P
   const energy = element('energy')
   const healthBar = health.querySelector<HTMLElement>('i')!
   const energyBar = energy.querySelector<HTMLElement>('i')!
+  const noise = element('noise')
   const hurt = element('hurt')
   const notice = element('notice')
   let noticeTimer = 0
@@ -44,6 +47,19 @@ export function createHud(): { update(target: Interaction | undefined, player: P
     const low = Math.max(0, 1 - player.health / LOW_HEALTH) * 0.7
     hurt.style.opacity = String(Math.max(flash * 0.8, low))
   }
+  /** 0 silencio, 1 bajo, 2 medio, 3 te oyen de lejos. */
+  const showNoise = (player: PlayerState, state: Readonly<GameState>) => {
+    let loudest = 0
+    for (const event of state.events) {
+      if (event.source === player.id && state.tick - event.tick < TICKS_PER_SECOND * 0.6) {
+        loudest = Math.max(loudest, event.radius)
+      }
+    }
+    const level = loudest === 0 ? 0 : loudest <= NOISE.crouch * 1.2 ? 1 : loudest < NOISE.jog ? 2 : 3
+    if (noise.dataset.level === String(level)) return
+    noise.dataset.level = String(level)
+    noise.ariaLabel = `${t('noiseLabel')}: ${level}/3`
+  }
   const showNotices = (player: PlayerState) => {
     const now = { exhausted: player.exhausted, uses: player.weapon.uses, weapon: player.weapon.id }
     if (before) {
@@ -60,14 +76,15 @@ export function createHud(): { update(target: Interaction | undefined, player: P
       currentBuilding = undefined
       hurt.style.opacity = '0'
     },
-    update(target, player) {
+    update(target, player, state) {
+      showNoise(player, state)
       const { position } = player
       showVitals(player)
       showNotices(player)
       interact.hidden = !target
       if (target) {
         const label = t(target.action === 'open' ? 'open' : 'shut')
-        if (interact.textContent !== label) interact.textContent = label
+        if (interact.ariaLabel !== label) interact.ariaLabel = label
       }
 
       const building = GAME_MAP.buildings.find((b) => contains(b.rect, position.x, position.z, -0.2))

@@ -9,12 +9,14 @@ export class Ripples {
   readonly root = new THREE.Group()
   private readonly rings: { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; age: number; size: number; strength: number }[] = []
   private next = 0
+  private readonly small = new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2)
+  /** Para ondas de varios metros: el mismo trazo se vería muy grueso. */
+  private readonly large = new THREE.RingGeometry(0.992, 1, 72).rotateX(-Math.PI / 2)
 
   constructor() {
-    const geometry = new THREE.RingGeometry(0.94, 1, 48).rotateX(-Math.PI / 2)
     for (let i = 0; i < MAX; i++) {
       const material = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, fog: false })
-      const mesh = new THREE.Mesh(geometry, material)
+      const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>(this.small, material)
       mesh.visible = false
       mesh.renderOrder = 5
       this.root.add(mesh)
@@ -26,6 +28,7 @@ export class Ripples {
     const ring = this.rings[this.next]!
     this.next = (this.next + 1) % MAX
     ring.age = 0
+    ring.mesh.geometry = size > 3 ? this.large : this.small
     ring.size = size
     ring.strength = strength
     ring.mesh.material.color.setHex(color)
