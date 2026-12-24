@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import type { TextKey } from '../i18n/es'
 import type { Interaction, InteractionAction } from '../sim/interaction'
 import { loadRatio } from '../sim/inventory'
+import { canChangeMood, moodOf, type Mood } from '../sim/mood'
 import { needLevel, type NeedId } from '../sim/needs'
 import { contains, GAME_MAP } from '../sim/map'
 import type { GameState, PlayerState } from '../sim/state'
@@ -48,6 +49,9 @@ export function createHud(): { update(target: Interaction | undefined, player: P
   const hurt = element('hurt')
   const notice = element('notice')
   let noticeTimer = 0
+  const moodLabel = element('mood')
+  let mood: Mood = 'calm'
+  let moodTick = 0
   let before: { exhausted: boolean; uses: number; weapon: string } | undefined
 
   const announce = (key: TextKey) => {
@@ -103,6 +107,16 @@ export function createHud(): { update(target: Interaction | undefined, player: P
     clock.classList.toggle('night', darkness(state.clock) > 0.5)
     setText(sleepClock, time)
   }
+  /** Mismo ritmo que el globito: un estado dura al menos un momento. */
+  const showMood = (player: PlayerState, state: Readonly<GameState>) => {
+    const now = moodOf(state, player)
+    if (canChangeMood(mood, now, (state.tick - moodTick) / TICKS_PER_SECOND)) {
+      mood = now
+      moodTick = state.tick
+      moodLabel.dataset.mood = now
+    }
+    setText(moodLabel, mood === 'calm' ? '' : t(`mood_${mood}`))
+  }
   const showTask = (player: PlayerState) => {
     const { task } = player
     taskBox.hidden = !task
@@ -124,6 +138,8 @@ export function createHud(): { update(target: Interaction | undefined, player: P
   return {
     reset() {
       before = undefined
+      mood = 'calm'
+      moodTick = 0
       currentBuilding = undefined
       hurt.style.opacity = '0'
       taskBox.hidden = true
@@ -137,6 +153,7 @@ export function createHud(): { update(target: Interaction | undefined, player: P
       showNeeds(player)
       showClock(state)
       showTask(player)
+      showMood(player, state)
       heal.hidden = player.health > QUICK_HEAL_BELOW || !player.items.some((item) => ITEMS[item.type].heal)
       showNotices(player)
       interact.hidden = !target

@@ -165,6 +165,7 @@ function startGame(): void {
     transport.send({ type: 'look', character: settings.character, skin: settings.skin })
     // Un solo tick, para verla detrás del menú aunque esté en pausa.
     transport.update(TICK_SECONDS)
+    save()
   }, onNewGame: () => {
     switchTo(createLocalGame())
   }, onExport: () => {

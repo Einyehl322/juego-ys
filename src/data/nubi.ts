@@ -1,4 +1,4 @@
-/** Mismos id que en src/assets/nubi/hojas/nubi.json. */
+/** El id es lo que se guarda; el nombre visible está en los textos. */
 export const NUBI_SKINS = ['original', 'menta', 'durazno', 'galaxia', 'caramelo', 'algodon', 'abejita', 'reina'] as const
 
 export type NubiSkin = (typeof NUBI_SKINS)[number]

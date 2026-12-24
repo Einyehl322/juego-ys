@@ -1,7 +1,7 @@
 import { NUBI_SKINS, type NubiSkin } from '../data/nubi'
 import { t } from '../i18n'
 import type { TextKey } from '../i18n/es'
-import { poseRect, sheetUrl } from '../render/nubiSheet'
+import { portraitOf } from '../render/portraits'
 import { settings, updateSettings, type Settings } from '../settings'
 import { element } from './dom'
 
@@ -25,8 +25,8 @@ export function setupCharacters(onChange: () => void): { open(onDone?: () => voi
   }
   const draw = () => {
     list.replaceChildren(
-      ...NUBI_SKINS.map((skin) => card(`skin_${skin}`, nubiPortrait(skin), () => choose({ character: 'nubi', skin }), skin)),
-      card('rosa', rosaPortrait(), () => choose({ character: 'rosa' })),
+      ...NUBI_SKINS.map((skin) => card(`skin_${skin}`, portrait('nubi', skin), () => choose({ character: 'nubi', skin }), skin)),
+      card('rosa', portrait('rosa', settings.skin), () => choose({ character: 'rosa' })),
     )
     mark()
   }
@@ -38,7 +38,6 @@ export function setupCharacters(onChange: () => void): { open(onDone?: () => voi
     dialog.close()
     next?.()
   })
-  // Al cerrar se sueltan las imágenes grandes para liberar memoria.
   dialog.addEventListener('close', () => {
     list.replaceChildren()
     done = undefined
@@ -54,47 +53,28 @@ export function setupCharacters(onChange: () => void): { open(onDone?: () => voi
   }
 }
 
-function card(label: TextKey, portrait: HTMLElement, onClick: () => void, skin?: NubiSkin): HTMLButtonElement {
+function card(label: TextKey, picture: HTMLElement, onClick: () => void, skin?: NubiSkin): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
   if (skin) button.dataset.skin = skin
   const name = document.createElement('span')
   name.textContent = t(label)
-  button.append(portrait, name)
+  button.append(picture, name)
   button.addEventListener('click', onClick)
   return button
 }
 
 /** Pinta en el elemento la cara del personaje elegido. */
 export function showPortrait(target: HTMLElement): void {
-  if (settings.character === 'rosa') paintRosa(target)
-  else paintNubi(target, settings.skin)
+  paint(target, settings.character ?? 'nubi', settings.skin)
 }
 
-function nubiPortrait(skin: NubiSkin): HTMLElement {
-  const portrait = document.createElement('i')
-  paintNubi(portrait, skin)
-  return portrait
+function portrait(character: 'rosa' | 'nubi', skin: NubiSkin): HTMLElement {
+  const target = document.createElement('i')
+  paint(target, character, skin)
+  return target
 }
 
-function rosaPortrait(): HTMLElement {
-  const portrait = document.createElement('i')
-  paintRosa(portrait)
-  return portrait
-}
-
-/** Recorta la pose normal de la hoja, sin modificarla. */
-function paintNubi(target: HTMLElement, skin: NubiSkin): void {
-  const { x, y, w, h } = poseRect('01-normal')
-  target.className = ''
-  target.style.backgroundImage = `url("${sheetUrl(skin)}")`
-  target.style.backgroundSize = `${100 / w}% ${100 / h}%`
-  target.style.backgroundPosition = `${(x / (1 - w)) * 100}% ${(y / (1 - h)) * 100}%`
-}
-
-function paintRosa(target: HTMLElement): void {
-  target.className = 'photo'
-  target.style.backgroundImage = `url("${import.meta.env.BASE_URL}icon.svg")`
-  target.style.backgroundSize = ''
-  target.style.backgroundPosition = ''
+function paint(target: HTMLElement, character: 'rosa' | 'nubi', skin: NubiSkin): void {
+  target.style.backgroundImage = `url("${portraitOf(character, skin)}")`
 }

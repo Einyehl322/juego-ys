@@ -17,8 +17,7 @@ export default defineConfig(({ command, isPreview }) => ({
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
-      // Incluye las hojas de Nubi, para jugar sin internet con cualquier skin.
-      workbox: { globPatterns: ['**/*.{js,css,html}', 'assets/*.{png,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html}', 'assets/*.woff2'] },
       manifest: {
         name: 'AFTERDUSK',
         short_name: 'AFTERDUSK',

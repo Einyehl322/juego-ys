@@ -39,8 +39,10 @@ Los dos son adultos. Nadie en el mundo comenta que Rosa es una gata: es simpleme
 - **Habilidades iniciales:** Mecánica 2, Carpintería 1, Arma contundente 1.
 
 ### Nubi — personaje extra
-- **Aspecto:** gatita 2D de estilo kawaii con 8 skins. Sus dibujos se usan tal cual, sin redibujarlos ni cambiarles el color, aunque sea de noche.
+- **Aspecto:** gata joven en 3D, de proporciones naturales y ropa de superviviente. Tiene 8 skins con los colores del diseño original, apagados para encajar en la ciudad.
 - **Juego:** mismas ventajas, desventajas y barreta que Rosa: elegirla es cuestión de gusto.
+- **Animación:** esqueleto con codos, rodillas, tobillos y cola por tramos. El pie de apoyo toca el suelo y las posturas se mezclan sin saltos.
+- **Ánimo:** miedo, sin aliento, triste, sed, hambre y sueño se ven en la postura, en un globito y en una etiqueta. No cambian las reglas.
 - **Gestos:** todos los personajes pueden saltar y saludar. El salto no cruza obstáculos y hace ruido al caer.
 
 Ambos se pueden elegir en cualquier modo. Más adelante: creador de personaje con rasgos positivos y negativos por puntos.

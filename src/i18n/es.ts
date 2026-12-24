@@ -153,6 +153,12 @@ export const es = {
   survivedLabel: 'Aguantaste',
   killsLabel: 'Zombies',
   recordLabel: 'Mejor tiempo',
+  mood_scared: 'Tiene miedo',
+  mood_breathless: 'Sin aliento',
+  mood_sad: 'Está triste y herida',
+  mood_thirsty: 'Tiene sed',
+  mood_hungry: 'Tiene hambre',
+  mood_sleepy: 'Tiene sueño',
   loadError: 'No se pudo iniciar el juego. Cierra otras apps y vuelve a abrirlo.',
 }
 

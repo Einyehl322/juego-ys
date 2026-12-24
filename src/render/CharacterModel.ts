@@ -1,7 +1,8 @@
 import type * as THREE from 'three'
 import type { WeaponId } from '../data/combat'
+import type { Mood } from '../sim/mood'
 
-/** Lo que el render necesita de un personaje, sea en 3D o dibujado. */
+/** Lo que el render necesita de un personaje, sin saber cómo está hecho. */
 export interface CharacterModel {
   root: THREE.Group
   animate(pose: CharacterPose): void
@@ -25,14 +26,13 @@ export interface CharacterPose {
   flinch: number
   /** 0 de pie, 1 tendida en el suelo. */
   fall: number
-  /** Hacia dónde mira, en radianes. */
-  facing: number
   /** Metros sobre el suelo. */
   jump: number
   waving: boolean
   asleep: boolean
   /** Haciendo algo que toma tiempo. */
   busy: boolean
+  mood: Mood
 }
 
 export interface ActionPose {

@@ -10,12 +10,13 @@ import { jumpHeight } from '../sim/gestures'
 import type { CharacterId, GameState, PlayerId, PlayerState } from '../sim/state'
 import { darkness, twilight } from '../sim/clock'
 import { EventReader } from '../sim/EventReader'
+import { canChangeMood, moodOf, type Mood } from '../sim/mood'
 import { playerSees } from '../sim/vision'
+import { MoodBubble } from './MoodBubble'
 import { PileView } from './PileView'
 import { Ripples } from './Ripples'
 import type { ActionPose, CharacterModel } from './CharacterModel'
-import { createNubiModel } from './nubiModel'
-import { createRosaModel } from './rosaModel'
+import { createModel } from './characterModels'
 import { SightShade } from './SightShade'
 import { Splatter } from './Splatter'
 import { WorldView } from './WorldView'
@@ -35,6 +36,8 @@ const MENU_DARKNESS = 0.45
 const MENU_ZOOM = 1.5
 /** Cuánto se corre el personaje a la derecha: 0 centro, 1 borde. */
 const MENU_SHIFT = 0.42
+/** Metros sobre el suelo a los que flota el globito. */
+const BUBBLE_HEIGHT: Record<CharacterId, number> = { rosa: 2.25, bruno: 2.5, nubi: 2.15 }
 const NIGHT_SKY = new THREE.Color(0x10151c)
 const SHADOW_SIZE = 1024
 const SHADOW_REACH = 13
@@ -42,13 +45,16 @@ const SUN_DIRECTION = new THREE.Vector3(5, 18, 10).normalize()
 
 interface PlayerView {
   character: CharacterId
-  setSkin: ((skin: NubiSkin) => void) | undefined
+  skin: NubiSkin
   model: CharacterModel
   stride: number
   effort: number
   crouch: number
   flinch: number
   fall: number
+  mood: Mood
+  moodAge: number
+  bubble: MoodBubble
 }
 
 /** Dibuja el estado. Nunca lo modifica. */
@@ -138,7 +144,6 @@ export class GameRenderer {
     for (const [id, player] of Object.entries(view.current.players)) {
       const before = view.previous.players[id] ?? player
       const visual = this.getPlayerView(player)
-      visual.setSkin?.(player.skin)
       const { root } = visual.model
       root.position.x = THREE.MathUtils.lerp(before.position.x, player.position.x, view.alpha)
       root.position.z = THREE.MathUtils.lerp(before.position.z, player.position.z, view.alpha)
@@ -152,7 +157,16 @@ export class GameRenderer {
       const hurt = player.sinceHurt < 0.3 && player.health < PLAYER.health
       visual.flinch = THREE.MathUtils.damp(visual.flinch, hurt ? 1 : 0, 16, deltaSeconds)
       visual.fall = THREE.MathUtils.damp(visual.fall, player.health <= 0 ? 1 : 0, 6, deltaSeconds)
+      visual.moodAge += deltaSeconds
+      const mood = moodOf(view.current, player)
+      if (canChangeMood(visual.mood, mood, visual.moodAge)) {
+        visual.mood = mood
+        visual.moodAge = 0
+      }
+      visual.bubble.sprite.position.copy(root.position)
+      visual.bubble.update(visual.mood, this.menuTarget === 1, BUBBLE_HEIGHT[player.character], time, deltaSeconds)
       visual.model.animate({
+        mood: visual.mood,
         stride: visual.stride,
         effort: visual.effort,
         crouch: visual.crouch,
@@ -161,7 +175,6 @@ export class GameRenderer {
         weapon: player.weapon.id,
         charge: Math.min(1, player.charge / COMBAT.chargeTime),
         action: actionPose(before, player, view.alpha),
-        facing: root.rotation.y,
         jump: jumpNow(before, player, view.alpha),
         waving: player.gesture?.kind === 'wave',
         asleep: player.asleep,
@@ -221,22 +234,22 @@ export class GameRenderer {
     const view = this.players.get(id)
     if (!view) return
     this.scene.remove(view.model.root)
+    this.scene.remove(view.bubble.sprite)
+    view.bubble.dispose()
     view.model.dispose?.()
     this.players.delete(id)
   }
 
-  private getPlayerView({ id, character }: PlayerState): PlayerView {
+  private getPlayerView({ id, character, skin }: PlayerState): PlayerView {
     let view = this.players.get(id)
-    if (view && view.character !== character) {
+    if (view && (view.character !== character || view.skin !== skin)) {
       this.removePlayer(id)
       view = undefined
     }
     if (!view) {
-      const nubi = character === 'nubi' ? createNubiModel() : undefined
-      // Bruno tendrá su modelo en la fase 4, cuando se pueda elegir.
-      view = { character, setSkin: nubi?.setSkin, model: nubi ?? createRosaModel(), stride: 0, effort: 0, crouch: 0, flinch: 0, fall: 0 }
+      view = { character, skin, model: createModel(character, skin), stride: 0, effort: 0, crouch: 0, flinch: 0, fall: 0, mood: 'calm', moodAge: 0, bubble: new MoodBubble() }
       this.players.set(id, view)
-      this.scene.add(view.model.root)
+      this.scene.add(view.model.root, view.bubble.sprite)
     }
     return view
   }

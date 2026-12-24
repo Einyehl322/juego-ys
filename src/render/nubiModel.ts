@@ -1,146 +1,118 @@
 import * as THREE from 'three'
-import { CAMERA } from '../data/camera'
 import type { NubiSkin } from '../data/nubi'
+import { createCatModel, type AddShape } from './catModel'
 import type { CharacterModel } from './CharacterModel'
-import { poseRect, sheetUrl, type NubiPose } from './nubiSheet'
-import { screenRight } from './view'
 
-/** Metros que mide en pantalla un cuadro completo de la hoja. */
-const FRAME = 1.8
-/** Los pies están al 10 % de la altura, medido desde abajo. */
-const FEET = 0.1
-/** Parte de abajo con la sombra dibujada: se quita al saltar. */
-const SHADOW_STRIP = 0.115
-const SLEEP_AFTER = 7
-const YAW = THREE.MathUtils.degToRad(CAMERA.yawDegrees)
-const PITCH = THREE.MathUtils.degToRad(CAMERA.pitchDegrees)
-/** Acercarla a la cámara no cambia cómo se ve y evita que el suelo le tape los pies. */
-const FORWARD = 0.45
+interface Palette {
+  fur: number
+  inner: number
+  cream: number
+  accent: number
+  accentDark: number
+  scarf: number
+  scarfDark: number
+  mark: number
+  accessory?: (head: THREE.Object3D, add: AddShape, palette: Palette) => void
+}
 
-const loader = new THREE.TextureLoader()
+/** Colores del diseño original de cada skin; al usarlos se apagan para encajar en la ciudad. */
+const PALETTES: Record<NubiSkin, Palette> = {
+  original: { fur: 0xffb5cf, inner: 0xff8fb6, cream: 0xfff5ec, accent: 0xcdb0f2, accentDark: 0xa884dc, scarf: 0x8ee3d0, scarfDark: 0x57c2ac, mark: 0xfff5ec },
+  menta: { fur: 0xa9ebd3, inner: 0x6fd0b2, cream: 0xf6fff8, accent: 0x9a6a54, accentDark: 0x744a3a, scarf: 0xffc2d4, scarfDark: 0xf08fae, mark: 0x744a3a, accessory: cookie },
+  durazno: { fur: 0xffc59a, inner: 0xff8e78, cream: 0xfff6e4, accent: 0xff9c86, accentDark: 0xee6a5c, scarf: 0xbfe58a, scarfDark: 0x8cc152, mark: 0xff9c86, accessory: leaf },
+  galaxia: { fur: 0x8580e6, inner: 0xe07bd8, cream: 0xe9e6ff, accent: 0x5fd6ee, accentDark: 0x2fa3d0, scarf: 0xff9bdd, scarfDark: 0xd75fb4, mark: 0xffe58a, accessory: headphones },
+  caramelo: { fur: 0xf3b873, inner: 0xf2906b, cream: 0xfff3dc, accent: 0xd98a45, accentDark: 0xb4632b, scarf: 0xf27c74, scarfDark: 0xc9504e, mark: 0xcf7f3b, accessory: beret },
+  algodon: { fur: 0xb5deff, inner: 0xff9fcb, cream: 0xfff9fd, accent: 0xffc0de, accentDark: 0xf58abd, scarf: 0xffefa0, scarfDark: 0xf3ce5b, mark: 0xff8fc4, accessory: cloud },
+  abejita: { fur: 0xffd95e, inner: 0xffa24d, cream: 0xfff8dc, accent: 0x8a5a34, accentDark: 0x6b4022, scarf: 0xc6ecff, scarfDark: 0x86c9ec, mark: 0x8a5a34, accessory: goggles },
+  reina: { fur: 0xf490b4, inner: 0xe0568e, cream: 0xfff0dc, accent: 0xffd978, accentDark: 0xedae3c, scarf: 0xc64a86, scarfDark: 0x96306a, mark: 0xffe6a3, accessory: crown },
+}
 
-/**
- * Nubi es un dibujo: una lámina vertical de cara a la cámara, estirada justo
- * lo que la inclinación la aplasta, para que se vea igual que el original.
- */
-export function createNubiModel(): CharacterModel & { setSkin(skin: NubiSkin): void } {
-  const root = new THREE.Group()
-  const upright = new THREE.Group()
-  upright.scale.y = 1 / Math.cos(PITCH)
-  root.add(upright)
-
-  const geometry = new THREE.PlaneGeometry(1, 1)
-  // Sin luces ni neblina: los colores deben ser los del dibujo.
-  const material = new THREE.MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    toneMapped: false,
-    side: THREE.DoubleSide,
+/** Nubi en 3D: joven, ágil y vestida para sobrevivir. Mide cerca de 1,58 m. */
+export function createNubiModel(skin: NubiSkin): CharacterModel {
+  const palette = mutePalette(PALETTES[skin])
+  const { fur, inner, cream, accent, accentDark, scarf, scarfDark, mark } = palette
+  return createCatModel({
+    fur,
+    otherEar: accent,
+    innerEar: inner,
+    muzzle: cream,
+    eyes: mix(accentDark, 0xffffff, 0.25),
+    jacket: 0x474c55,
+    sleeves: 0x6a6660,
+    scarf,
+    pants: 0x3d4147,
+    boots: 0x2e2927,
+    backpack: 0x5a4a3a,
+    tailTip: accent,
+    tailTipSize: 0.082,
+    scale: 0.9,
+    headScale: 1.12,
+    details(head, body, add) {
+      // Punta de la bufanda y correas de la mochila
+      add(body, new THREE.BoxGeometry(0.075, 0.24, 0.03), scarfDark, [0.075, 0.39, 0.15], [-0.08, 0, 0.12])
+      for (const side of [-1, 1]) add(body, new THREE.BoxGeometry(0.035, 0.4, 0.02), 0x5a4a3a, [side * 0.12, 0.31, 0.128])
+      add(body, new THREE.BoxGeometry(0.012, 0.42, 0.012), 0x8b9294, [0, 0.26, 0.141])
+      // Marca de la frente y mechones de las mejillas
+      add(head, new THREE.OctahedronGeometry(0.024), mark, [0, 0.1, 0.13]).scale.z = 0.5
+      for (const side of [-1, 1]) {
+        add(head, new THREE.ConeGeometry(0.035, 0.1, 4), fur, [side * 0.175, -0.05, 0.015], [0, 0, -side * 1.9])
+        add(head, new THREE.BoxGeometry(0.014, 0.018, 0.09), mark, [side * 0.05, 0.15, -0.02], [-0.1, side * 0.2, 0])
+      }
+      palette.accessory?.(head, add, palette)
+    },
   })
-  const sprite = new THREE.Mesh(geometry, material)
-  sprite.visible = false
-  upright.add(sprite)
+}
 
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.3, 24).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x4a2545, transparent: true, opacity: 0.25, depthWrite: false }),
-  )
-  shadow.position.y = 0.03
-  root.add(shadow)
+function cookie(head: THREE.Object3D, add: AddShape): void {
+  add(head, new THREE.CylinderGeometry(0.045, 0.045, 0.018, 9), 0xb48c5e, [0.125, 0.1, 0.09], [1.1, 0, -0.7])
+}
 
-  let drawn = ''
-  const show = (pose: NubiPose, airborne: boolean) => {
-    const key = `${pose}${airborne}`
-    if (key === drawn) return
-    drawn = key
-    const { x, y, w, h } = poseRect(pose)
-    const cut = airborne ? SHADOW_STRIP : 0
-    const bottom = (cut - FEET) * FRAME
-    const top = (1 - FEET) * FRAME
-    const position = geometry.attributes.position as THREE.BufferAttribute
-    const uv = geometry.attributes.uv as THREE.BufferAttribute
-    // Orden de PlaneGeometry: arriba izquierda, arriba derecha, abajo izquierda, abajo derecha.
-    for (const [index, side, up] of [[0, 0, 1], [1, 1, 1], [2, 0, 0], [3, 1, 0]] as const) {
-      position.setXYZ(index, (side - 0.5) * FRAME, up ? top : bottom, 0)
-      uv.setXY(index, x + side * w, 1 - (up ? y : y + h * (1 - cut)))
-    }
-    position.needsUpdate = true
-    uv.needsUpdate = true
-    geometry.computeBoundingSphere()
+function leaf(head: THREE.Object3D, add: AddShape, { scarfDark }: Palette): void {
+  add(head, new THREE.OctahedronGeometry(0.06), scarfDark, [0.03, 0.185, 0.02], [0, 0.4, 0.5]).scale.set(1.3, 0.25, 0.6)
+}
+
+function headphones(head: THREE.Object3D, add: AddShape, { scarf, scarfDark }: Palette): void {
+  add(head, new THREE.TorusGeometry(0.185, 0.016, 6, 16, Math.PI), scarf, [0, 0, -0.02])
+  for (const side of [-1, 1]) add(head, new THREE.CylinderGeometry(0.052, 0.052, 0.045, 9), scarfDark, [side * 0.185, -0.01, -0.02], [0, 0, Math.PI / 2])
+}
+
+function beret(head: THREE.Object3D, add: AddShape, { scarf, scarfDark }: Palette): void {
+  add(head, new THREE.IcosahedronGeometry(0.13, 1), scarf, [-0.02, 0.15, -0.02], [0, 0, 0.15]).scale.y = 0.42
+  add(head, new THREE.CylinderGeometry(0.008, 0.008, 0.04, 5), scarfDark, [-0.02, 0.215, -0.02])
+}
+
+function cloud(head: THREE.Object3D, add: AddShape, { accent }: Palette): void {
+  for (const [x, y, size] of [[-0.13, 0.1, 0.03], [-0.1, 0.125, 0.034], [-0.145, 0.13, 0.026]] as const) {
+    add(head, new THREE.IcosahedronGeometry(size, 1), accent, [x, y, 0.07])
   }
+}
 
-  let wanted: NubiSkin | undefined
-  let look = 1
-  let idle = 0
-  let lastTime = 0
+function goggles(head: THREE.Object3D, add: AddShape, { accentDark, scarfDark }: Palette): void {
+  add(head, new THREE.TorusGeometry(0.168, 0.013, 5, 16), accentDark, [0, 0.085, -0.005], [Math.PI / 2 - 0.3, 0, 0])
+  for (const side of [-1, 1]) add(head, new THREE.CylinderGeometry(0.038, 0.038, 0.03, 8), scarfDark, [side * 0.048, 0.125, 0.125], [1.05, 0, 0])
+}
 
-  return {
-    root,
-    setSkin(skin) {
-      if (skin === wanted) return
-      wanted = skin
-      loader.load(sheetUrl(skin), (texture) => {
-        // Si se eligió otra mientras cargaba, esta ya no sirve.
-        if (skin !== wanted) return texture.dispose()
-        texture.colorSpace = THREE.SRGBColorSpace
-        texture.anisotropy = 4
-        material.map?.dispose()
-        material.map = texture
-        material.needsUpdate = true
-        sprite.visible = true
-      })
-    },
-    dispose() {
-      wanted = undefined
-      material.map?.dispose()
-      material.dispose()
-      geometry.dispose()
-    },
-    animate({ effort, crouch, time, charge, action, flinch, fall, facing, jump, waving, asleep, busy }) {
-      const delta = Math.min(0.1, Math.max(0, time - lastTime))
-      lastTime = time
-      const airborne = jump > 0.02
-      const running = effort > 0.06
-      const lost = fall > 0.05
-      idle = running || airborne || waving || busy || action || charge > 0 || flinch > 0.1 || crouch > 0.1 ? 0 : idle + delta
-      const sleeping = !lost && (asleep || idle > SLEEP_AFTER)
-
-      const side = screenRight(Math.sin(facing), Math.cos(facing))
-      if (Math.abs(side) > 0.2) look = Math.sign(side)
-
-      let pose: NubiPose = '01-normal'
-      if (lost || flinch > 0.15) pose = '06-triste'
-      else if (sleeping) pose = '05-dormida'
-      else if (airborne) pose = '03-salto'
-      else if (action || running) pose = '04-correr'
-      else if (waving) pose = '02-saludo'
-      show(pose, airborne)
-
-      // Un solo dibujo por pose: el movimiento lo pone el código.
-      const bounce = running && !airborne ? Math.sin(time * 13.3) : 0
-      const still = !running && !airborne && !lost
-      const breath = still ? Math.sin(time / (sleeping ? 0.7 : 0.38)) * 0.012 : 0
-      const squash = 1 - crouch * 0.14 - charge * 0.1
-      // Al golpear se lanza hacia delante y vuelve.
-      const lunge = action ? Math.sin((Math.min(2, action.progress) / 2) * Math.PI) : 0
-
-      // Voltear al dormir dejaría las letras Z al revés.
-      const mirror = pose === '05-dormida' ? 1 : look
-      sprite.scale.set(mirror * (1 + breath + (1 - squash) * 0.5), squash * (1 - breath), 1)
-      sprite.rotation.z = THREE.MathUtils.degToRad(bounce * 3) - look * lunge * 0.16
-      sprite.position.set(
-        side * lunge * 0.3,
-        jump * Math.cos(PITCH) + Math.abs(bounce) * 0.06,
-        0,
-      )
-      // La raíz gira con el personaje; la lámina siempre mira a la cámara.
-      const turn = YAW - facing
-      upright.rotation.y = turn
-      const reach = FORWARD * Math.cos(PITCH)
-      upright.position.set(Math.sin(turn) * reach, FORWARD * Math.sin(PITCH), Math.cos(turn) * reach)
-      shadow.visible = airborne
-      shadow.scale.setScalar(Math.max(0.4, 1 - jump * 0.5))
-    },
+function crown(head: THREE.Object3D, add: AddShape, { accentDark }: Palette): void {
+  add(head, new THREE.CylinderGeometry(0.075, 0.068, 0.035, 10, 1, true), accentDark, [0, 0.175, 0])
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2
+    add(head, new THREE.ConeGeometry(0.02, 0.05, 4), accentDark, [Math.sin(angle) * 0.07, 0.21, Math.cos(angle) * 0.07])
   }
+}
+
+function mutePalette(palette: Palette): Palette {
+  const { accessory, ...colors } = palette
+  const muted = Object.fromEntries(Object.entries(colors).map(([key, color]) => [key, mute(color)]))
+  return { ...(muted as Omit<Palette, 'accessory'>), accessory }
+}
+
+/** Baja saturación y brillo: pelaje de verdad, no de caramelo. */
+function mute(color: number): number {
+  const hsl = { h: 0, s: 0, l: 0 }
+  new THREE.Color(color).getHSL(hsl, THREE.SRGBColorSpace)
+  return new THREE.Color().setHSL(hsl.h, hsl.s * 0.5, hsl.l * 0.86, THREE.SRGBColorSpace).getHex()
+}
+
+function mix(a: number, b: number, amount: number): number {
+  return new THREE.Color(a).lerp(new THREE.Color(b), amount).getHex()
 }

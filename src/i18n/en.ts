@@ -156,5 +156,11 @@ export const en: Record<TextKey, string> = {
   survivedLabel: 'You lasted',
   killsLabel: 'Zombies',
   recordLabel: 'Best time',
+  mood_scared: 'Scared',
+  mood_breathless: 'Out of breath',
+  mood_sad: 'Sad and hurt',
+  mood_thirsty: 'Thirsty',
+  mood_hungry: 'Hungry',
+  mood_sleepy: 'Sleepy',
   loadError: 'The game could not start. Close other apps and open it again.',
 }
