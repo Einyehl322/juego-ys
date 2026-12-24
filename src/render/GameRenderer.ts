@@ -3,15 +3,21 @@ import { CAMERA } from '../data/camera'
 import { PLAYER } from '../data/player'
 import type { StateView } from '../net/NetworkTransport'
 import { angleDelta } from '../sim/angles'
-import type { PlayerId } from '../sim/state'
+import type { GameState, PlayerId } from '../sim/state'
+import { EventReader } from '../sim/EventReader'
+import { playerSees } from '../sim/vision'
+import { Ripples } from './Ripples'
 import { createRosaModel, type CharacterModel } from './rosaModel'
 import { SightShade } from './SightShade'
 import { WorldView } from './WorldView'
+import { ZombieCrowd } from './ZombieCrowd'
 
 /** Más de 2x casi no se nota en el iPhone y cuesta mucho rendimiento. */
 const MAX_PIXEL_RATIO = 2
 const CAMERA_DISTANCE = 30
 const FOG_COLOR = 0x737b78
+/** Metros a los que se insinúa un zombie que no se ve. */
+const HEARING_HINT = 13
 const SHADOW_SIZE = 1024
 const SHADOW_REACH = 13
 const SUN_DIRECTION = new THREE.Vector3(5, 18, 10).normalize()
@@ -36,6 +42,9 @@ export class GameRenderer {
   private readonly goal = new THREE.Vector3()
   private readonly shade = new SightShade()
   private readonly world = new WorldView(this.shade)
+  private readonly crowd = new ZombieCrowd()
+  private readonly ripples = new Ripples()
+  private readonly events = new EventReader()
   private readonly players = new Map<PlayerId, PlayerView>()
   private focusReady = false
   private aspect = 1
@@ -48,7 +57,7 @@ export class GameRenderer {
 
     this.scene.background = new THREE.Color(FOG_COLOR)
     this.scene.fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE + 3, CAMERA_DISTANCE + 19)
-    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), this.world.root)
+    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), this.world.root, this.crowd.root, this.ripples.root)
 
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE)
@@ -101,7 +110,21 @@ export class GameRenderer {
         this.follow(root.position, root.rotation.y, deltaSeconds)
       }
     }
+    const viewer = view.current.players[localPlayerId]
+    this.crowd.update(view.previous, view.current, view.alpha, viewer, deltaSeconds, time)
+    this.showEvents(view.current, localPlayerId)
+    this.ripples.update(deltaSeconds)
     this.renderer.render(this.scene, this.camera)
+  }
+
+  private showEvents(state: Readonly<GameState>, localPlayerId: PlayerId): void {
+    const viewer = state.players[localPlayerId]
+    for (const event of this.events.read(state)) {
+      if (!viewer || !(event.source in state.zombies)) continue
+      const distance = Math.hypot(event.x - viewer.position.x, event.z - viewer.position.z)
+      if (distance > HEARING_HINT || playerSees(state, viewer, event)) continue
+      this.ripples.add(event, event.type === 'bang' || event.type === 'doorBreak' ? 1.6 : 1, 0xd9cf9a, 0.7)
+    }
   }
 
   private getPlayerView(id: PlayerId): PlayerView {

@@ -12,6 +12,7 @@ import { settings } from './settings'
 import type { ControlCommand } from './sim/commands'
 import { findInteraction } from './sim/interaction'
 import { createGameState, createPlayer } from './sim/state'
+import { populate } from './sim/zombies'
 import { element } from './ui/dom'
 import { createHud } from './ui/hud'
 import { setupMenu } from './ui/menu'
@@ -31,10 +32,10 @@ try {
 function startGame(): void {
   const renderer = new GameRenderer(element('game'))
   const input = new MoveInput(element('move-zone'), element('stick'), element('knob'))
-  const transport: NetworkTransport = new LocalTransport(
-    createGameState([createPlayer('local', 'rosa')]),
-    'local',
-  )
+  const newGame = createGameState([createPlayer('local', 'rosa')], Date.now() | 0)
+  populate(newGame)
+  const transport: NetworkTransport = new LocalTransport(newGame, 'local')
+  if (import.meta.env.DEV) Object.assign(window, { game: transport })
   const currentTarget = () => {
     const state = transport.getView().current
     const player = state.players[transport.localPlayerId]

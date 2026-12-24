@@ -88,7 +88,16 @@ export class WorldView {
   }
 
   private moveDoor(view: DoorView, state: Readonly<GameState>, height: number, deltaSeconds: number): void {
-    const open = state.doors[view.door.id]?.open ?? false
+    const { open, health } = state.doors[view.door.id] ?? { open: false, health: 1 }
+    if (health <= 0) {
+      // Rota: queda tirada en el suelo.
+      const alongX = view.door.axis === 'x'
+      view.angle = approach(view.angle, alongX ? -1.52 : 1.52, 9, deltaSeconds)
+      view.hinge.rotation.set(alongX ? view.angle : 0, 0, alongX ? 0 : view.angle)
+      view.hinge.position.y = 0.06
+      view.hinge.scale.y = 1
+      return
+    }
     const swing = view.door.axis === 'x' ? Math.PI / 2 : -Math.PI / 2
     view.angle = approach(view.angle, open ? swing * 0.95 : 0, 12, deltaSeconds)
     view.hinge.rotation.y = view.angle

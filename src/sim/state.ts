@@ -1,4 +1,6 @@
 import { MAP } from '../data/map'
+import { PLAYER } from '../data/player'
+import { DOOR_HEALTH } from '../data/zombies'
 import type { GameEvent } from './events'
 import { GAME_MAP } from './map'
 
@@ -26,10 +28,50 @@ export interface PlayerState {
   crouching: boolean
   /** Metros recorridos desde el último paso. */
   stepDistance: number
+  health: number
+}
+
+export type ZombieMode =
+  | 'idle'
+  | 'wander'
+  | 'investigate'
+  | 'chase'
+  | 'bang'
+  | 'attack'
+  | 'recover'
+  | 'eat'
+  | 'down'
+  | 'dead'
+
+export interface ZombieState {
+  id: string
+  /** Número fijo del que sale su aspecto. */
+  look: number
+  position: Vec2
+  velocity: Vec2
+  facing: number
+  health: number
+  /** Multiplica su velocidad. */
+  pace: number
+  mode: ZombieMode
+  /** Segundos que le quedan a lo que está haciendo. */
+  timer: number
+  /** Segundos aturdido por un golpe o empujón. */
+  stagger: number
+  /** 0 distraído, 1 te descubrió. */
+  alert: number
+  goal: Vec2 | null
+  /** Jugador al que persigue. */
+  prey: PlayerId | null
+  /** Puerta que está golpeando. */
+  door: string | null
+  crawling: boolean
 }
 
 export interface DoorState {
   open: boolean
+  /** En 0 queda rota y abierta para siempre. */
+  health: number
 }
 
 export interface GameState {
@@ -38,6 +80,10 @@ export interface GameState {
   seed: number
   players: Record<PlayerId, PlayerState>
   doors: Record<string, DoorState>
+  zombies: Record<string, ZombieState>
+  nextZombieId: number
+  /** Si siguen llegando zombies. */
+  hordeActive: boolean
   events: GameEvent[]
   nextEventId: number
 }
@@ -53,7 +99,12 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     running: false,
     crouching: false,
     stepDistance: 0,
+    health: PLAYER.health,
   }
+}
+
+export function hurtPlayer(player: PlayerState, damage: number): void {
+  player.health = Math.max(0, player.health - damage)
 }
 
 export function createGameState(players: PlayerState[], seed = 1): GameState {
@@ -61,7 +112,10 @@ export function createGameState(players: PlayerState[], seed = 1): GameState {
     tick: 0,
     seed,
     players: Object.fromEntries(players.map((player) => [player.id, player])),
-    doors: Object.fromEntries(GAME_MAP.doors.map((door) => [door.id, { open: false }])),
+    doors: Object.fromEntries(GAME_MAP.doors.map((door) => [door.id, { open: false, health: DOOR_HEALTH }])),
+    zombies: {},
+    nextZombieId: 1,
+    hordeActive: false,
     events: [],
     nextEventId: 1,
   }

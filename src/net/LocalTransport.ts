@@ -1,6 +1,7 @@
 import type { IssuedCommand, PlayerCommand } from '../sim/commands'
-import { stepSimulation, TICK_SECONDS } from '../sim/simulation'
+import { stepSimulation } from '../sim/simulation'
 import type { GameState, PlayerId } from '../sim/state'
+import { TICK_SECONDS } from '../sim/time'
 import type { NetworkTransport, StateView } from './NetworkTransport'
 
 /** Tras una pausa larga no se intenta recuperar todo el tiempo perdido. */

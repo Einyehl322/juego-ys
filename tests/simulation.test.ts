@@ -3,8 +3,9 @@ import { PLAYER } from '../src/data/player'
 import { LocalTransport } from '../src/net/LocalTransport'
 import type { ControlCommand, IssuedCommand } from '../src/sim/commands'
 import { GAME_MAP } from '../src/sim/map'
-import { stepSimulation, TICKS_PER_SECOND } from '../src/sim/simulation'
+import { stepSimulation } from '../src/sim/simulation'
 import { createGameState, createPlayer, type GameState } from '../src/sim/state'
+import { TICKS_PER_SECOND } from '../src/sim/time'
 
 const newGame = () => createGameState([createPlayer('p1', 'rosa'), createPlayer('p2', 'bruno')])
 const control = (x: number, z: number, extra: Partial<ControlCommand> = {}, playerId = 'p1'): IssuedCommand => ({

@@ -7,9 +7,8 @@ import type { ControlCommand, IssuedCommand } from './commands'
 import { emit, forgetOldEvents } from './events'
 import { findInteraction } from './interaction'
 import type { GameState, PlayerState } from './state'
-
-export const TICKS_PER_SECOND = 20
-export const TICK_SECONDS = 1 / TICKS_PER_SECOND
+import { TICK_SECONDS } from './time'
+import { stepZombies } from './zombies'
 
 /** Avanza el mundo un tick. Es la única función que cambia el estado. */
 export function stepSimulation(state: GameState, commands: readonly IssuedCommand[]): void {
@@ -23,6 +22,7 @@ export function stepSimulation(state: GameState, commands: readonly IssuedComman
     movePlayer(state, player)
     takeSteps(state, player)
   }
+  stepZombies(state)
   forgetOldEvents(state)
   state.tick++
 }
@@ -41,7 +41,7 @@ function interact(state: GameState, player: PlayerState, targetId: string, actio
   const target = findInteraction(state, player)
   if (target?.id !== targetId || target.action !== action) return
   const open = target.action === 'open'
-  state.doors[target.id] = { open }
+  state.doors[target.id]!.open = open
   emit(state, open ? 'doorOpen' : 'doorClose', player.position, NOISE.door, player.id)
 }
 

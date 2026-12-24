@@ -1,6 +1,14 @@
 import type { GameState, Vec2 } from './state'
 
-export type GameEventType = 'step' | 'doorOpen' | 'doorClose'
+export type GameEventType = 
+  | 'step'
+  | 'doorOpen'
+  | 'doorClose'
+  | 'doorBreak'
+  | 'bang'
+  | 'groan'
+  | 'alert'
+  | 'hurt'
 
 /** Algo que acaba de pasar: lo oyen los zombies, el sonido y los efectos. */
 export interface GameEvent {

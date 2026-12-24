@@ -10,6 +10,7 @@ export const PLAYER = {
   /** Velocidad máxima de giro, en radianes por segundo. */
   turnSpeed: 10,
   radius: 0.3,
+  health: 100,
   /** Distancia máxima al centro de una puerta para usarla. */
   reach: 1.5,
 } as const

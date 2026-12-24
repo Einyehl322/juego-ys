@@ -16,10 +16,15 @@ export function findInteraction(state: GameState, player: PlayerState): Interact
   for (const door of GAME_MAP.doors) {
     const distance = Math.hypot(door.center.x - player.position.x, door.center.z - player.position.z)
     if (distance > bestDistance) continue
-    const open = state.doors[door.id]?.open ?? false
+    const doorState = state.doors[door.id]
+    if (!doorState || doorState.health <= 0) continue
+    const { open } = doorState
     // No se puede cerrar una puerta con alguien en el marco.
     const blocked =
-      open && Object.values(state.players).some((p) => overlapsCircle(door.rect, p.position, PLAYER.radius))
+      open &&
+      [...Object.values(state.players), ...Object.values(state.zombies)].some((body) =>
+        overlapsCircle(door.rect, body.position, PLAYER.radius),
+      )
     if (blocked) continue
     best = { type: 'door', id: door.id, action: open ? 'close' : 'open' }
     bestDistance = distance
