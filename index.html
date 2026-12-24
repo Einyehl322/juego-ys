@@ -29,6 +29,21 @@
         <span class="touch-only" data-text="moveHintTouch"></span>
         <span class="mouse-only" data-text="moveHintKeys"></span>
       </p>
+      <div id="vitals">
+        <div class="vital" id="health" role="img">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M12 21 3.5 12.5a5.3 5.3 0 0 1 7.5-7.5l1 1 1-1a5.3 5.3 0 0 1 7.5 7.5z" />
+          </svg>
+          <div class="bar"><i></i></div>
+        </div>
+        <div class="vital" id="energy" role="img">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M13.5 2 5 13.5h5.5L9.5 22 19 10h-6z" />
+          </svg>
+          <div class="bar"><i></i></div>
+        </div>
+      </div>
+      <p id="notice" role="status"></p>
       <p id="place" role="status"></p>
       <div id="actions">
         <button id="interact" type="button" hidden></button>
@@ -39,6 +54,16 @@
       </div>
       <button id="pause" type="button" data-label="pause"><i></i><i></i></button>
     </div>
+
+    <div id="hurt" aria-hidden="true"></div>
+
+    <section id="death" hidden>
+      <h2 data-text="dead"></h2>
+      <p id="death-time"></p>
+      <p id="death-kills"></p>
+      <p id="death-record"></p>
+      <button id="retry" class="primary" type="button" data-text="retry"></button>
+    </section>
 
     <main id="menu">
       <div class="menu-content">

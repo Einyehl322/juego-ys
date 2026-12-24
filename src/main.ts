@@ -14,8 +14,18 @@ import { findInteraction } from './sim/interaction'
 import { createGameState, createPlayer } from './sim/state'
 import { populate } from './sim/zombies'
 import { element } from './ui/dom'
+import { setupDeath } from './ui/death'
 import { createHud } from './ui/hud'
 import { setupMenu } from './ui/menu'
+
+const DEATH_PAUSE_MS = 1800
+const NO_CONTROL: ControlCommand = {
+  type: 'control',
+  direction: { x: 0, z: 0 },
+  run: false,
+  crouch: false,
+  attack: false,
+}
 
 // Safari ignora user-scalable=no; esto evita el zoom con dos dedos.
 document.addEventListener('gesturestart', (event) => event.preventDefault())
@@ -32,10 +42,7 @@ try {
 function startGame(): void {
   const renderer = new GameRenderer(element('game'))
   const input = new MoveInput(element('move-zone'), element('stick'), element('knob'))
-  const newGame = createGameState([createPlayer('local', 'rosa')], Date.now() | 0)
-  populate(newGame)
-  const transport: NetworkTransport = new LocalTransport(newGame, 'local')
-  if (import.meta.env.DEV) Object.assign(window, { game: transport })
+  let transport = createLocalGame()
   const currentTarget = () => {
     const state = transport.getView().current
     const player = state.players[transport.localPlayerId]
@@ -54,21 +61,41 @@ function startGame(): void {
   const portrait = window.matchMedia('(orientation: portrait) and (pointer: coarse)')
 
   let playing = false
+  /** Hora en la que murió el jugador, para esperar antes del resumen. */
+  let diedAt: number | undefined
+  let summary = false
   let lastFrame = performance.now()
-  let sent: ControlCommand = { type: 'control', direction: { x: 0, z: 0 }, run: false, crouch: false, attack: false }
+  let sent = NO_CONTROL
   let frames = 0
   let framesSince = lastFrame
 
+  const showHud = () => {
+    element('hud').hidden = !playing || diedAt !== undefined
+  }
+  const death = setupDeath(() => {
+    transport.close()
+    transport = createLocalGame()
+    renderer.reset()
+    hud.reset()
+    input.reset()
+    actions.reset()
+    sent = NO_CONTROL
+    diedAt = undefined
+    summary = false
+    death.hide()
+    showHud()
+  })
   const menu = setupMenu(() => {
     playing = true
-    element('hud').hidden = false
+    death.refresh()
+    showHud()
   })
   const pause = () => {
     if (!playing) return
     playing = false
     input.reset()
     actions.reset()
-    element('hud').hidden = true
+    showHud()
     menu.open()
   }
 
@@ -109,7 +136,18 @@ function startGame(): void {
       }
       transport.update(delta)
       const player = transport.getView().current.players[transport.localPlayerId]
-      if (player) hud.update(currentTarget(), player.position)
+      if (player) hud.update(currentTarget(), player)
+      if (player && player.health <= 0) {
+        if (diedAt === undefined) {
+          diedAt = now
+          input.reset()
+          actions.reset()
+          showHud()
+        } else if (!summary && now - diedAt > DEATH_PAUSE_MS) {
+          summary = true
+          death.show(player)
+        }
+      }
     }
     renderer.render(transport.getView(), transport.localPlayerId, delta, now / 1000)
 
@@ -121,6 +159,15 @@ function startGame(): void {
     }
   }
   requestAnimationFrame(frame)
+}
+
+function createLocalGame(): NetworkTransport {
+  const state = createGameState([createPlayer('local', 'rosa')], Date.now() | 0)
+  populate(state)
+  const transport = new LocalTransport(state, 'local')
+  // Solo en la computadora de desarrollo, para revisar la partida.
+  if (import.meta.env.DEV) Object.assign(window, { game: transport })
+  return transport
 }
 
 function sameControl(a: ControlCommand, b: ControlCommand): boolean {

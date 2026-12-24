@@ -9,6 +9,7 @@ export type GameEventType =
   | 'groan'
   | 'alert'
   | 'hurt'
+  | 'death'
   | 'swing'
   | 'shove'
   | 'hit'

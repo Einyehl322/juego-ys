@@ -8,7 +8,7 @@ import { emit, type GameEvent } from './events'
 import { GAME_MAP, isClosed } from './map'
 import { canWalkStraight, isFreeSpot, isReachable, routeTo } from './navigation'
 import { random, randomBetween } from './random'
-import { hurtPlayer, type GameState, type PlayerState, type Vec2, type ZombieState } from './state'
+import type { GameState, PlayerState, Vec2, ZombieState } from './state'
 import { TICK_SECONDS, TICKS_PER_SECOND } from './time'
 import { canHear, playerSees, sightBlocked } from './vision'
 
@@ -306,12 +306,26 @@ function attack(state: GameState, zombie: ZombieState): void {
     const distance = Math.hypot(target.position.x - zombie.position.x, target.position.z - zombie.position.z)
     // Apartarse a tiempo esquiva el golpe.
     if (distance <= ZOMBIE.attackReach && !sightBlocked(state, zombie.position, target.position, BODY_HEIGHT.standing)) {
-      hurtPlayer(target, randomBetween(state, ZOMBIE.damage.min, ZOMBIE.damage.max) * (zombie.crawling ? 0.6 : 1))
-      emit(state, 'hurt', target.position, 0, target.id)
+      hurtPlayer(state, target, randomBetween(state, ZOMBIE.damage.min, ZOMBIE.damage.max) * (zombie.crawling ? 0.6 : 1))
     }
   }
   zombie.mode = 'recover'
   zombie.timer = ZOMBIE.attackRecovery
+}
+
+function hurtPlayer(state: GameState, player: PlayerState, damage: number): void {
+  player.health = Math.max(0, player.health - damage)
+  player.sinceHurt = 0
+  emit(state, 'hurt', player.position, 0, player.id)
+  if (player.health > 0) return
+  player.diedAtTick = state.tick
+  player.velocity = { x: 0, z: 0 }
+  player.moveInput = { x: 0, z: 0 }
+  player.attackHeld = false
+  player.charge = 0
+  player.queued = null
+  player.action = null
+  emit(state, 'death', player.position, 0, player.id)
 }
 
 function nearestPlayer(state: GameState, zombie: ZombieState, range: number): PlayerState | undefined {

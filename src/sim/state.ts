@@ -43,6 +43,8 @@ export interface PlayerState {
   action: ActionState | null
   weapon: { id: WeaponId; uses: number }
   kills: number
+  /** Cuándo murió, o null si sigue con vida. */
+  diedAtTick: number | null
 }
 
 export interface ActionState {
@@ -133,12 +135,8 @@ export function createPlayer(id: PlayerId, character: CharacterId): PlayerState 
     action: null,
     weapon: { id: weapon, uses: WEAPONS[weapon].uses },
     kills: 0,
+    diedAtTick: null,
   }
-}
-
-export function hurtPlayer(player: PlayerState, damage: number): void {
-  player.health = Math.max(0, player.health - damage)
-  player.sinceHurt = 0
 }
 
 export function createGameState(players: PlayerState[], seed = 1): GameState {

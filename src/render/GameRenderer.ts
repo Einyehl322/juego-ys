@@ -10,6 +10,7 @@ import { playerSees } from '../sim/vision'
 import { Ripples } from './Ripples'
 import { createRosaModel, type ActionPose, type CharacterModel } from './rosaModel'
 import { SightShade } from './SightShade'
+import { Splatter } from './Splatter'
 import { WorldView } from './WorldView'
 import { ZombieCrowd } from './ZombieCrowd'
 
@@ -47,6 +48,7 @@ export class GameRenderer {
   private readonly world = new WorldView(this.shade)
   private readonly crowd = new ZombieCrowd()
   private readonly ripples = new Ripples()
+  private readonly splatter = new Splatter()
   private readonly events = new EventReader()
   private readonly players = new Map<PlayerId, PlayerView>()
   private focusReady = false
@@ -60,7 +62,7 @@ export class GameRenderer {
 
     this.scene.background = new THREE.Color(FOG_COLOR)
     this.scene.fog = new THREE.Fog(FOG_COLOR, CAMERA_DISTANCE + 3, CAMERA_DISTANCE + 19)
-    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), this.world.root, this.crowd.root, this.ripples.root)
+    this.scene.add(new THREE.HemisphereLight(0xb9c4c4, 0x3d4038, 2.5), this.world.root, this.crowd.root, this.ripples.root, this.splatter.mesh)
 
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE)
@@ -89,6 +91,14 @@ export class GameRenderer {
   zoomBy(factor: number): void {
     this.zoom = THREE.MathUtils.clamp(this.zoom * factor, CAMERA.minZoom, CAMERA.maxZoom)
     this.updateProjection()
+  }
+
+  /** Partida nueva: nada viene de la anterior. */
+  reset(): void {
+    this.crowd.reset()
+    for (const { model } of this.players.values()) this.scene.remove(model.root)
+    this.players.clear()
+    this.focusReady = false
   }
 
   render(view: StateView, localPlayerId: PlayerId, deltaSeconds: number, time: number): void {
@@ -130,13 +140,21 @@ export class GameRenderer {
     this.crowd.update(view.previous, view.current, view.alpha, viewer, deltaSeconds, time)
     this.showEvents(view.current, localPlayerId)
     this.ripples.update(deltaSeconds)
+    this.splatter.update(deltaSeconds)
     this.renderer.render(this.scene, this.camera)
   }
 
   private showEvents(state: Readonly<GameState>, localPlayerId: PlayerId): void {
     const viewer = state.players[localPlayerId]
     for (const event of this.events.read(state)) {
-      if (!viewer || !(event.source in state.zombies)) continue
+      if (event.type === 'hit') this.splatter.add(event, 0x4a1f1c)
+      if (event.type === 'hurt') this.splatter.add(event, 0x8c2f2a)
+      if (!viewer) continue
+      // Al correr se ve hasta dónde llega tu propio ruido.
+      if (event.type === 'step' && event.source === localPlayerId && viewer.running) {
+        this.ripples.add(event, event.radius, 0xe4e6df, 0.13)
+      }
+      if (!(event.source in state.zombies)) continue
       const distance = Math.hypot(event.x - viewer.position.x, event.z - viewer.position.z)
       if (distance > HEARING_HINT || playerSees(state, viewer, event)) continue
       this.ripples.add(event, event.type === 'bang' || event.type === 'doorBreak' ? 1.6 : 1, 0xd9cf9a, 0.7)

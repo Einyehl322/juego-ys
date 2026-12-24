@@ -119,3 +119,32 @@ describe('combate', () => {
     }
   })
 })
+
+describe('muerte', () => {
+  it('se puede morir; después nadie mueve al personaje y lo devoran', () => {
+    const state = createGameState([createPlayer('p1', 'rosa')], 9)
+    const player = state.players.p1!
+    player.position = { x: 0, z: 5 }
+    for (const [x, z] of [[1, 5], [-1, 5], [0, 6]] as const) {
+      Object.assign(addZombie(state, { x, z }), { mode: 'chase', prey: 'p1', goal: { x: 0, z: 5 }, timer: 9 })
+    }
+    wait(state, 15)
+    expect(player.health).toBe(0)
+    expect(player.diedAtTick).toBeGreaterThan(0)
+    const { position } = structuredClone(player)
+    send(state, { type: 'control', direction: { x: 1, z: 0 }, run: true, crouch: false, attack: true })
+    wait(state, 3)
+    expect(player.position).toEqual(position)
+    expect(player.action).toBeNull()
+    expect(Object.values(state.zombies).some((zombie) => zombie.mode === 'eat')).toBe(true)
+  })
+
+  it('uno solo, sin defenderse, tarda en matar', () => {
+    const state = createGameState([createPlayer('p1', 'rosa')], 9)
+    state.players.p1!.position = { x: 0, z: 5 }
+    addZombie(state, { x: 0.9, z: 5 }).facing = -Math.PI / 2
+    wait(state, 8)
+    expect(state.players.p1!.health).toBeGreaterThan(25)
+    expect(state.players.p1!.health).toBeLessThan(80)
+  })
+})

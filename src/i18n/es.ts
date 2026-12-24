@@ -30,6 +30,17 @@ export const es = {
   house: 'Casa',
   shop: 'Tienda',
   pharmacy: 'Farmacia',
+  healthLabel: 'Vida',
+  energyLabel: 'Energía',
+  exhausted: 'Sin aliento: descansa un momento',
+  weaponWorn: 'La barreta está por romperse',
+  weaponBroken: 'Se rompió la barreta. Te quedan los puños',
+  dead: 'Has muerto',
+  survived: 'Aguantaste {x} minutos',
+  kills: 'Zombies derribados: {x}',
+  record: 'Tu mejor tiempo: {x}',
+  newRecord: '¡Es tu mejor tiempo!',
+  retry: 'Intentar de nuevo',
   loadError: 'No se pudo iniciar el juego. Cierra otras apps y vuelve a abrirlo.',
 }
 
